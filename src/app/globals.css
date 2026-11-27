@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-bg: #F6F4EF;
+  --color-line: #E6E2D9;
+  --color-ink: #1B1A17;
+  --color-muted: #6B675E;
+  --color-brand: #1F5D3A;
+  --color-brand-dark: #14412A;
+  --color-brand-soft: #E4EFE7;
+  --color-side: #14281D;
+  --color-side-active: #25432F;
+  --color-side-text: #CFE0D5;
+  --color-warn-bg: #FBF1DD;
+  --color-warn-line: #EBCB8E;
+  --color-warn-ink: #6A4410;
+  --color-danger: #B42318;
+  --color-danger-soft: #FDECEA;
+}
+
+html, body { background: var(--color-bg); color: var(--color-ink); font-family: var(--font-sans); }
+body { font-size: 14px; line-height: 1.45; }
+.tnum { font-variant-numeric: tabular-nums; }
+input, select, textarea, button { font: inherit; }
+
+/* Printing: only the receipt/statement is shown, never the app shell. */
+@media print {
+  .no-print { display: none !important; }
+  html, body { background: #fff !important; }
+}

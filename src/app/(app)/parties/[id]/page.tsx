@@ -1,0 +1,73 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { requireSession } from "@/lib/auth";
+import { sql } from "@/lib/db";
+import { dmy, inr, KIND_LABEL } from "@/lib/format";
+import { remindText, waLink } from "@/lib/whatsapp";
+import ReminderLink from "@/components/ReminderLink";
+import { Card, CardTitle, Chip, LinkBtn, Notice, Table, td, th } from "@/components/ui";
+
+type L = { txn_id: number; txn_date: string; kind: string; number: string | null; note: string | null; effect: number };
+
+export default async function PartyPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }> }) {
+  const s = await requireSession();
+  const { id } = await params;
+  const sp = await searchParams;
+  const pid = Number(id);
+  const [p] = await sql<{ id: number; name: string; phone: string | null; address: string | null; credit_limit: number | null; note: string | null }[]>`
+    select id, name, nullif(phone,'') phone, address, credit_limit, note from parties where id=${pid}`;
+  if (!p) notFound();
+  const ledger = await sql<L[]>`select txn_id, txn_date, kind::text kind, number, note, effect from v_ledger where party_id=${pid} order by txn_date, txn_id`;
+  let run = 0;
+  const rows = ledger.map((l) => ({ ...l, run: (run = Math.round((run + l.effect) * 100) / 100) }));
+  const balance = run;
+  const [shop] = await sql<{ value: { name: string } }[]>`select value from app_settings where key='shop'`;
+  const wa = p.phone && balance > 0.5 ? waLink(p.phone, remindText(shop?.value.name ?? "S.S Tradings", p.name, balance)) : null;
+  const href = (r: L) => (r.kind === "sale" ? `/sales/${r.txn_id}` : r.kind === "purchase" && s.role === "owner" ? `/purchases/${r.txn_id}` : null);
+
+  return (
+    <div className="flex flex-col gap-5">
+      {sp.saved ? <Notice tone="ok">Payment saved.</Notice> : null}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <Link href="/parties" className="text-[13px] font-semibold">Back to parties</Link>
+          <h1 className="mt-1 text-[28px] font-bold tracking-tight">{p.name}</h1>
+          <div className="text-muted">{p.phone ?? "No phone number"}{p.address ? ` · ${p.address}` : ""}</div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <LinkBtn href={`/sales/new?party=${pid}`}>New sale</LinkBtn>
+          <LinkBtn href={`/payments/new?dir=in&party=${pid}`} variant="outline">Payment received</LinkBtn>
+          {s.role === "owner" ? <LinkBtn href={`/payments/new?dir=out&party=${pid}`} variant="outline">Payment made</LinkBtn> : null}
+          <LinkBtn href={`/statement/${pid}`} variant="ghost" target="_blank">Statement</LinkBtn>
+          <LinkBtn href={`/parties/${pid}/edit`} variant="ghost">Edit</LinkBtn>
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-4">
+        <div className="min-w-[240px] flex-[1_1_240px] rounded-[14px] border border-line bg-white p-5">
+          <div className="text-[13px] font-semibold text-muted">{balance > 0.5 ? "Owes you" : balance < -0.5 ? "You owe" : "Balance"}</div>
+          <div className={`tnum text-[30px] font-bold tracking-tight ${balance > 0.5 ? "text-danger" : ""}`}>{inr(Math.abs(balance))}</div>
+          {p.credit_limit && balance > p.credit_limit ? <Chip tone="due">Over credit limit {inr(p.credit_limit)}</Chip> : null}
+        </div>
+        {wa ? <div className="flex min-w-[240px] flex-[1_1_240px] flex-col justify-center gap-2 rounded-[14px] border border-line bg-white p-5"><div className="text-[13px] text-muted">Ask for payment politely</div><div><ReminderLink href={wa} partyId={pid} amount={balance} /></div></div> : null}
+      </div>
+      <Card pad={false}>
+        <div className="p-5 pb-2"><CardTitle right={<span className="text-[13px] text-muted">{rows.length} entries</span>}>Account statement</CardTitle></div>
+        <Table min={620}>
+          <thead><tr><th className={th}>Date</th><th className={th}>Entry</th><th className={`${th} text-right`}>Owes more</th><th className={`${th} text-right`}>Paid or credited</th><th className={`${th} text-right`}>Balance</th></tr></thead>
+          <tbody>
+            {[...rows].reverse().map((r) => (
+              <tr key={r.txn_id}>
+                <td className={`${td} whitespace-nowrap`}>{dmy(r.txn_date)}</td>
+                <td className={td}>{href(r) ? <Link href={href(r)!} className="font-medium no-underline">{KIND_LABEL[r.kind]} {r.number}</Link> : <span className="font-medium">{KIND_LABEL[r.kind]} {r.number}</span>}{r.note ? <div className="text-[13px] text-muted">{r.note}</div> : null}</td>
+                <td className={`${td} tnum text-right`}>{r.effect > 0 ? inr(r.effect) : ""}</td>
+                <td className={`${td} tnum text-right`}>{r.effect < 0 ? inr(-r.effect) : ""}</td>
+                <td className={`${td} tnum text-right font-semibold`}>{inr(r.run)}</td>
+              </tr>
+            ))}
+            {rows.length === 0 ? <tr><td className={`${td} text-muted`} colSpan={5}>No entries yet.</td></tr> : null}
+          </tbody>
+        </Table>
+      </Card>
+    </div>
+  );
+}

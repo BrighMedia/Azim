@@ -1,0 +1,21 @@
+import { redirect } from "next/navigation";
+import { authDisabled } from "@/lib/auth";
+import LoginForm from "./LoginForm";
+
+export default function LoginPage() {
+  if (authDisabled()) redirect("/");
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-side p-6">
+      <div className="w-full max-w-[400px] rounded-2xl bg-white p-8">
+        <div className="mb-6 flex items-center gap-3">
+          <span className="flex size-11 items-center justify-center rounded-xl bg-brand text-[16px] font-bold text-white">SS</span>
+          <div>
+            <h1 className="text-[20px] font-bold leading-tight">S.S Tradings</h1>
+            <p className="text-[13px] text-muted">Sign in to continue</p>
+          </div>
+        </div>
+        <LoginForm />
+      </div>
+    </div>
+  );
+}

@@ -1,1 +1,72 @@
-# Azim
+# SS Tradings ERP
+
+Web ERP for S.S Tradings (rice and jaggery), built to replace Vyapar. Next.js 15 + Postgres on Supabase.
+
+## What it does
+
+| Area | Notes |
+|---|---|
+| Billing | Sales, purchases, purchase orders. Keyboard-first entry, party-wise rates fill in automatically and are remembered, Coolie charge, edit and cancel, live receipt preview |
+| Printing | 80 mm / 58 mm thermal and A4. Browser print dialog works everywhere; USB (WebUSB) and Bluetooth (Web Bluetooth) print directly with auto-cut in Chrome and Edge |
+| Money | Payments in and out (with discount), expenses by category, cash / UPI / cheque book |
+| Parties | Live balances, account statement, A4 statement print |
+| Stock | Stock is **derived** from bills and adjustments, so it cannot drift. Adjust, physical count, below-zero alerts |
+| Reports | Day book, sales by item / party, purchases by item, cash and UPI book, expenses, outstanding, stock, period summary. CSV download |
+| Roles | `owner` sees everything, `billing` sees sales, payments, parties, items only |
+
+### Extra features beyond Vyapar
+
+1. **Daily WhatsApp report** (`/whatsapp`, `/api/daily-report`): sales, money in, purchases, expenses, dues, stock alerts in one message. Open it in WhatsApp in two taps, or let n8n send it every night.
+2. **Payment reminders** (`/reminders`): everyone owing above a threshold, one tap opens WhatsApp with the message ready, phone numbers can be added inline (only 20 of 384 parties had one in Vyapar), and every reminder is logged.
+3. **Day close** (`/day-close`): count the drawer and UPI, compare with the books, keep a history of differences.
+4. **Data clean-up tools** (`/items/count`, `/items/cleanup`): physical stock count that stores only the difference, duplicate item detection and merge.
+
+## Setup
+
+### 1. Database
+
+Create a **new** Supabase project for this app (do not reuse another client's project), then run `supabase/migrations/0001_init.sql` in its SQL editor.
+All tables have row level security enabled with no policies, so the public API key can read nothing. The app connects from the server only.
+
+### 2. Environment
+
+Copy `.env.example` to `.env.local` and fill it in (Supabase pooler URL in transaction mode, project URL, publishable key, service role key, `REPORT_TOKEN`).
+
+### 3. Load the Vyapar data
+
+```bash
+python3 -I scripts/vyapar_to_sql.py BACKUP.vyb /path/outside/this/repo/seed
+```
+
+This writes numbered `.sql` chunks (apply in order) and `999_reconcile.sql`. Run the reconcile file last: it compares the party balances and item stock in the new database with the figures Vyapar itself stored. For the 25 Nov 2026 backup the result is **384 of 384 parties and 68 of 68 items matching, 0 mismatches**.
+The output holds customer data: the script refuses to write inside this repository and `seed-data/` is git-ignored.
+
+### 4. Run
+
+```bash
+npm install
+npm run dev          # local, set AUTH_DISABLED=1 in .env.local to skip login (ignored in production)
+npm run build && npm start
+```
+
+Deploy on Vercel with the same environment variables. The first person to sign in becomes the owner; add billing logins from Settings.
+
+### 5. Nightly WhatsApp report
+
+In n8n: Schedule trigger, HTTP Request `GET https://YOUR-DOMAIN/api/daily-report?token=REPORT_TOKEN`, then a WhatsApp node sending `{{$json.text}}`.
+
+## How Vyapar's data was mapped
+
+* Party balance = sale balance - purchase balance - (payment in + discount) + (payment out + discount) - sale return + purchase return + opening balances.
+* Stock = opening + added - reduced + purchases + sale returns - sales - purchase returns.
+* One stray Vyapar entry (type 65, no ledger effect) is skipped.
+* Invoice numbering continues from the most recent bill (the shop restarted its series in 2026).
+* Names are only whitespace-normalised. Duplicates are left for the owner to merge in the app.
+* Vyapar's audit trail and activity log (about 34,000 rows) are not imported.
+
+## Known limitations
+
+* Direct USB and Bluetooth printing is implemented but has not been tested against real printer hardware yet. The browser print dialog path is the reliable fallback.
+* The billing form scrolls sideways on a phone. A card layout for phone billing is not built yet.
+* Automatic WhatsApp sending needs a sender (n8n with the WhatsApp Cloud API or your provider). Until then the report and reminders open in WhatsApp for a manual send.
+* No GST invoicing: the Vyapar account has GST switched off. The schema keeps GSTIN fields so it can be added.

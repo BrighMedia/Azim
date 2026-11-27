@@ -1,0 +1,12 @@
+node_modules
+.next
+.env
+.env.local
+.env.*.local
+next-env.d.ts
+tsconfig.tsbuildinfo
+# Customer data must never be committed
+/seed-data/
+*.vyb
+*.vyp
+*.sqlite
