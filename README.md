@@ -25,21 +25,32 @@ Web ERP for S.S Tradings (rice and jaggery), built to replace Vyapar. Next.js 15
 
 ### 1. Database
 
-Create a **new** Supabase project for this app (do not reuse another client's project), then run `supabase/migrations/0001_init.sql` in its SQL editor.
-All tables have row level security enabled with no policies, so the public API key can read nothing. The app connects from the server only.
+Create a **new** Supabase project for this app (do not reuse another client's project) and apply the three files in `supabase/migrations/` in order:
+
+1. `0001_init.sql`: tables, views, row level security.
+2. `0002_lockdown.sql`: removes all access for the public API roles. Supabase publishes the `public` schema over a REST API, and views bypass row level security unless told otherwise, so this step matters.
+3. `0003_function_hardening.sql`: pins function search paths and closes Supabase's helper function to the API.
+
+Supabase's security advisor should then show only "RLS enabled, no policy" (intended: no one but the server may read these tables).
 
 ### 2. Environment
 
-Copy `.env.example` to `.env.local` and fill it in (Supabase pooler URL in transaction mode, project URL, publishable key, service role key, `REPORT_TOKEN`).
+Copy `.env.example` to `.env.local` and fill it in: the pooler URL (Supabase, Connect, Transaction pooler), project URL, publishable key, service role key, `OWNER_EMAIL`, `REPORT_TOKEN`.
 
 ### 3. Load the Vyapar data
 
 ```bash
-python3 -I scripts/vyapar_to_sql.py BACKUP.vyb /path/outside/this/repo/seed
+npm install
+python3 -I scripts/vyapar_to_sql.py BACKUP.vyb ~/ss-seed        # writes SQL chunks outside the repo
+DATABASE_URL='postgres://...' node scripts/load.mjs ~/ss-seed    # loads all-or-nothing, then reconciles
 ```
 
-This writes numbered `.sql` chunks (apply in order) and `999_reconcile.sql`. Run the reconcile file last: it compares the party balances and item stock in the new database with the figures Vyapar itself stored. For the 25 Nov 2026 backup the result is **384 of 384 parties and 68 of 68 items matching, 0 mismatches**.
-The output holds customer data: the script refuses to write inside this repository and `seed-data/` is git-ignored.
+The loader checks party balances and item stock against the figures Vyapar itself stored. For the 25 Nov 2026 backup the result is **384 of 384 parties and 68 of 68 items matching, 0 mismatches**. It refuses to run twice.
+The seed folder holds customer data: the converter refuses to write inside this repository, and `seed-data/` is git-ignored.
+
+### 3b. First login
+
+In Supabase, Authentication, Users, **Add user** with the email you put in `OWNER_EMAIL` (tick auto-confirm). In Authentication, Sign In / Providers, **turn off "Allow new users to sign up"**. The first sign-in with `OWNER_EMAIL` becomes the owner; everyone else is added from Settings.
 
 ### 4. Run
 
@@ -49,7 +60,7 @@ npm run dev          # local, set AUTH_DISABLED=1 in .env.local to skip login (i
 npm run build && npm start
 ```
 
-Deploy on Vercel with the same environment variables. The first person to sign in becomes the owner; add billing logins from Settings.
+Deploy on Vercel with the same environment variables. Add billing logins from Settings.
 
 ### 5. Nightly WhatsApp report
 

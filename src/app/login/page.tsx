@@ -1,9 +1,9 @@
 import { redirect } from "next/navigation";
-import { authDisabled } from "@/lib/auth";
+import { authDisabled, getSession } from "@/lib/auth";
 import LoginForm from "./LoginForm";
 
-export default function LoginPage() {
-  if (authDisabled()) redirect("/");
+export default async function LoginPage() {
+  if (authDisabled() || (await getSession())) redirect("/");
   return (
     <div className="flex min-h-screen items-center justify-center bg-side p-6">
       <div className="w-full max-w-[400px] rounded-2xl bg-white p-8">

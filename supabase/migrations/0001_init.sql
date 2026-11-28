@@ -5,7 +5,10 @@
 --   * All tables have RLS enabled with NO policies: the public Supabase API (anon key)
 --     can read nothing. The app talks to Postgres from the server only.
 
-create extension if not exists pg_trgm;
+-- pg_trgm lives in the "extensions" schema (Supabase convention); make it visible while this file runs.
+create schema if not exists extensions;
+create extension if not exists pg_trgm with schema extensions;
+set search_path = public, extensions;
 
 create type txn_kind as enum (
   'sale', 'purchase', 'payment_in', 'payment_out',

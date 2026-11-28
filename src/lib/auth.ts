@@ -7,7 +7,7 @@ export type Session = { id: string; name: string; email: string; role: "owner" |
 
 export const authDisabled = () => process.env.AUTH_DISABLED === "1" && process.env.NODE_ENV !== "production";
 
-/** The signed-in user, or null. The first person to sign in becomes the owner. */
+/** The signed-in staff member, or null. Signing in to Supabase alone is not enough: the user must be in the staff table. */
 export async function getSession(): Promise<Session | null> {
   if (authDisabled()) return { id: "dev", name: "Dev owner", email: "dev@local", role: "owner" };
   const jar = await cookies();
@@ -20,11 +20,14 @@ export async function getSession(): Promise<Session | null> {
   let [row] = await sql<{ name: string; role: "owner" | "billing"; active: boolean }[]>`
     select name, role, active from staff where user_id = ${u.id}`;
   if (!row) {
+    // Only the address in OWNER_EMAIL may become the first owner. Everyone else must be added
+    // from Settings by an owner, so a stranger who signs up can never get in.
+    const ownerEmail = (process.env.OWNER_EMAIL ?? "").trim().toLowerCase();
     const [{ n }] = await sql<{ n: number }[]>`select count(*)::int as n from staff`;
+    if (n !== 0 || !ownerEmail || (u.email ?? "").toLowerCase() !== ownerEmail) return null;
     const name = (u.user_metadata?.name as string) || (u.email ?? "Owner").split("@")[0];
-    const role = n === 0 ? "owner" : "billing";
     [row] = await sql<{ name: string; role: "owner" | "billing"; active: boolean }[]>`
-      insert into staff (user_id, name, role) values (${u.id}, ${name}, ${role}) returning name, role, active`;
+      insert into staff (user_id, name, role) values (${u.id}, ${name}, 'owner') returning name, role, active`;
   }
   if (!row.active) return null;
   return { id: u.id, name: row.name, email: u.email ?? "", role: row.role };
