@@ -2,17 +2,36 @@
 // Loads the SQL chunks written by vyapar_to_sql.py into the database, all or nothing,
 // then checks party balances and item stock against what Vyapar itself stored.
 //
-//   DATABASE_URL='postgres://...' node scripts/load.mjs /path/to/seed
+//   DB_PASSWORD='your password' node scripts/load.mjs /path/to/seed --ref PROJECT_REF --region ap-northeast-2
+//   (or DATABASE_URL='postgres://...' node scripts/load.mjs /path/to/seed)
 //
+// With --ref and --region it finds the Supabase pooler address by itself and takes the
+// password from DB_PASSWORD, so nothing has to be URL-encoded.
 // Refuses to run if the database already has parties, so it cannot double-load.
 import fs from "node:fs";
 import path from "node:path";
 import postgres from "postgres";
 
-const dir = process.argv[2];
-const url = process.env.DATABASE_URL;
-if (!dir || !url) {
-  console.error("Usage: DATABASE_URL=postgres://... node scripts/load.mjs /path/to/seed");
+const args = process.argv.slice(2);
+const flag = (n) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i + 1] : undefined; };
+const dir = args.find((a, i) => !a.startsWith("--") && !(i > 0 && args[i - 1].startsWith("--")));
+const ref = flag("ref");
+const region = flag("region");
+const pw = process.env.DB_PASSWORD;
+
+function candidates() {
+  if (process.env.DATABASE_URL) return [{ url: process.env.DATABASE_URL }];
+  if (process.env.DB_HOST && pw) {
+    return [{ host: process.env.DB_HOST, port: Number(process.env.DB_PORT || 6543), username: process.env.DB_USER || "postgres", password: pw, database: process.env.DB_NAME || "postgres" }];
+  }
+  if (ref && region && pw) {
+    return ["aws-1", "aws-0"].map((p) => ({ host: `${p}-${region}.pooler.supabase.com`, port: 6543, username: `postgres.${ref}`, password: pw, database: "postgres" }));
+  }
+  return [];
+}
+const cands = candidates();
+if (!dir || !cands.length) {
+  console.error("Usage: DB_PASSWORD='...' node scripts/load.mjs /path/to/seed --ref PROJECT_REF --region ap-northeast-2");
   process.exit(1);
 }
 const files = fs.readdirSync(dir).filter((f) => /^\d{3}_data\.sql$/.test(f)).sort();
@@ -21,7 +40,26 @@ if (!files.length) {
   process.exit(1);
 }
 
-const sql = postgres(url, { max: 1, prepare: false, onnotice: () => {}, connect_timeout: 20 });
+const base = { max: 1, prepare: false, onnotice: () => {}, connect_timeout: 20 };
+let sql;
+let lastErr;
+for (const c of cands) {
+  const attempt = c.url ? postgres(c.url, base) : postgres({ ...base, ...c });
+  try {
+    await attempt`select 1`;
+    sql = attempt;
+    if (c.host) console.log(`Connected to ${c.host}`);
+    break;
+  } catch (e) {
+    lastErr = e;
+    await attempt.end({ timeout: 2 }).catch(() => {});
+  }
+}
+if (!sql) {
+  console.error("Could not connect:", lastErr instanceof Error ? lastErr.message : lastErr);
+  console.error("Check the project reference, the region and the password.");
+  process.exit(1);
+}
 try {
   const [{ n }] = await sql`select count(*)::int n from parties`;
   if (n > 0) {

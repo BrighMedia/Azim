@@ -42,8 +42,10 @@ Copy `.env.example` to `.env.local` and fill it in: the pooler URL (Supabase, Co
 ```bash
 npm install
 python3 -I scripts/vyapar_to_sql.py BACKUP.vyb ~/ss-seed        # writes SQL chunks outside the repo
-DATABASE_URL='postgres://...' node scripts/load.mjs ~/ss-seed    # loads all-or-nothing, then reconciles
+DB_PASSWORD='your database password' node scripts/load.mjs ~/ss-seed --ref PROJECT_REF --region ap-northeast-2
 ```
+
+The loader finds the Supabase pooler address itself (no URL editing or encoding needed), loads all-or-nothing, then reconciles. `DATABASE_URL='postgres://...'` works too.
 
 The loader checks party balances and item stock against the figures Vyapar itself stored. For the 25 Nov 2026 backup the result is **384 of 384 parties and 68 of 68 items matching, 0 mismatches**. It refuses to run twice.
 The seed folder holds customer data: the converter refuses to write inside this repository, and `seed-data/` is git-ignored.
@@ -52,7 +54,11 @@ The seed folder holds customer data: the converter refuses to write inside this 
 
 In Supabase, Authentication, Users, **Add user** with the email you put in `OWNER_EMAIL` (tick auto-confirm). In Authentication, Sign In / Providers, **turn off "Allow new users to sign up"**. The first sign-in with `OWNER_EMAIL` becomes the owner; everyone else is added from Settings.
 
-### 4. Run
+### 4. Deploy on Vercel
+
+Import the repository in Vercel, choose this branch, add the environment variables from `.env.example`, and deploy. `vercel.json` runs the app in Seoul (`icn1`), next to the database, because each page makes several database calls. Vercel's free plan is for non-commercial use; use a paid plan for the live business.
+
+### 5. Run locally
 
 ```bash
 npm install
