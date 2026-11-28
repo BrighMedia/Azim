@@ -17,7 +17,7 @@ const flag = (n) => { const i = args.indexOf(`--${n}`); return i >= 0 ? args[i +
 const dir = args.find((a, i) => !a.startsWith("--") && !(i > 0 && args[i - 1].startsWith("--")));
 const ref = flag("ref");
 const region = flag("region");
-const pw = process.env.DB_PASSWORD;
+const pw = process.env.DB_PASSWORD?.trim();  // a stray space around the password is a typo, never part of it
 
 function candidates() {
   if (process.env.DATABASE_URL) return [{ url: process.env.DATABASE_URL }];
@@ -25,7 +25,11 @@ function candidates() {
     return [{ host: process.env.DB_HOST, port: Number(process.env.DB_PORT || 6543), username: process.env.DB_USER || "postgres", password: pw, database: process.env.DB_NAME || "postgres" }];
   }
   if (ref && region && pw) {
-    return ["aws-1", "aws-0"].map((p) => ({ host: `${p}-${region}.pooler.supabase.com`, port: 6543, username: `postgres.${ref}`, password: pw, database: "postgres" }));
+    return [
+      ...["aws-1", "aws-0"].flatMap((p) => [6543, 5432].map((port) => ({ host: `${p}-${region}.pooler.supabase.com`, port, username: `postgres.${ref}`, password: pw, database: "postgres" }))),
+      // Direct connection: works only on networks with IPv6.
+      { host: `db.${ref}.supabase.co`, port: 5432, username: "postgres", password: pw, database: "postgres" },
+    ];
   }
   return [];
 }
@@ -48,16 +52,17 @@ for (const c of cands) {
   try {
     await attempt`select 1`;
     sql = attempt;
-    if (c.host) console.log(`Connected to ${c.host}`);
+    if (c.host) console.log(`Connected to ${c.host}:${c.port}`);
     break;
   } catch (e) {
     lastErr = e;
+    console.log(`  tried ${c.host ?? "DATABASE_URL"}${c.port ? ":" + c.port : ""} -> ${e instanceof Error ? e.message : e}`);
     await attempt.end({ timeout: 2 }).catch(() => {});
   }
 }
 if (!sql) {
   console.error("Could not connect:", lastErr instanceof Error ? lastErr.message : lastErr);
-  console.error("Check the project reference, the region and the password.");
+  console.error("None of the addresses worked. Copy the host from Supabase > Connect > Transaction pooler and run with DB_HOST=that-host (see README).");
   process.exit(1);
 }
 try {
