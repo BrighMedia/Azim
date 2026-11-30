@@ -90,3 +90,17 @@ export async function archiveItem(fd: FormData) {
   revalidatePath("/", "layout");
   redirect("/items/cleanup?archived=1");
 }
+
+/** Cost price per unit for items that have none, typed in from the Profit report. */
+export async function saveCosts(fd: FormData) {
+  const s = await requireOwner();
+  const entries = [...fd.entries()].filter(([k, v]) => k.startsWith("c_") && Number(String(v).replace(/,/g, "")) > 0);
+  await sql.begin(async (tx) => {
+    for (const [k, v] of entries) {
+      await tx`update items set purchase_price=${Number(String(v).replace(/,/g, ""))} where id=${Number(k.slice(2))}`;
+    }
+  });
+  await audit(s.name, "set_costs", "item", "many", { items: entries.length });
+  revalidatePath("/", "layout");
+  redirect("/reports?t=profit&saved=1");
+}

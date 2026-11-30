@@ -11,7 +11,7 @@ Web ERP for S.S Tradings (rice and jaggery), built to replace Vyapar. Next.js 15
 | Money | Payments in and out (with discount), expenses by category, cash / UPI / cheque book |
 | Parties | Live balances, account statement, A4 statement print |
 | Stock | Stock is **derived** from bills and adjustments, so it cannot drift. Adjust, physical count, below-zero alerts |
-| Reports | Day book, sales by item / party, purchases by item, cash and UPI book, expenses, outstanding, stock, period summary. CSV download |
+| Reports | Profit (estimated from latest costs), cash, what is owed with ageing, sales trends, stock cover; plus tables and CSV: day book, sales by item / party, purchases by item, cash and UPI book, expenses, outstanding, stock, period summary. CSV download |
 | Roles | `owner` sees everything, `billing` sees sales, payments, parties, items only |
 
 ### Extra features beyond Vyapar
@@ -71,6 +71,10 @@ Deploy on Vercel with the same environment variables. Add billing logins from Se
 ### 5. Nightly WhatsApp report
 
 In n8n: Schedule trigger, HTTP Request `GET https://YOUR-DOMAIN/api/daily-report?token=REPORT_TOKEN`, then a WhatsApp node sending `{{$json.text}}`.
+
+## Speed
+
+Login is checked from the signed token with no network call, shop and staff lookups are cached for a minute, pages run their queries side by side, and `netlify/functions/keepwarm.mjs` pings `/api/ping` every 5 minutes so the server is awake when someone opens the app (a cold start took about 3 seconds). Fonts are bundled, not fetched from Google.
 
 ## How Vyapar's data was mapped
 

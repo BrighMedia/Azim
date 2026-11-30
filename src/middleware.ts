@@ -7,7 +7,7 @@ type CookieToSet = { name: string; value: string; options: CookieOptions };
 export async function middleware(req: NextRequest) {
   if (process.env.AUTH_DISABLED === "1" && process.env.NODE_ENV !== "production") return NextResponse.next();
   const path = req.nextUrl.pathname;
-  if (path.startsWith("/api/daily-report") || path.startsWith("/_next")) return NextResponse.next();
+  if (path.startsWith("/api/daily-report") || path.startsWith("/api/ping") || path.startsWith("/_next")) return NextResponse.next();
 
   let res = NextResponse.next({ request: req });
   const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {

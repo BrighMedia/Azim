@@ -6,7 +6,7 @@ export const inputCls =
 export const labelCls = "mb-1.5 block text-[13px] font-semibold text-[#4F4B43]";
 
 export function Card({ children, className = "", pad = true }: { children: ReactNode; className?: string; pad?: boolean }) {
-  return <section className={`rounded-[14px] border border-line bg-white ${pad ? "p-5" : ""} ${className}`}>{children}</section>;
+  return <section className={`min-w-0 rounded-[14px] border border-line bg-white ${pad ? "p-5" : ""} ${className}`}>{children}</section>;
 }
 
 export function CardTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {

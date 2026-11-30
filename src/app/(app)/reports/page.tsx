@@ -1,56 +1,57 @@
 import Link from "next/link";
 import { requireOwner } from "@/lib/auth";
-import { REPORT_LIST, runReport } from "@/lib/reports";
-import { dmy, inr, KIND_LABEL, monthStart, num, todayIST } from "@/lib/format";
-import { Btn, Card, Empty, Field, inputCls, LinkBtn, Notice, PageHeader, Table, td, th } from "@/components/ui";
+import { RANGES, resolvePeriod } from "@/lib/period";
+import { dmy } from "@/lib/format";
+import { Btn, Card, Field, inputCls, Notice, PageHeader } from "@/components/ui";
+import { CashTab, OwedTab, ProfitTab, SalesTab, StockTab } from "./tabs";
 
-export default async function Reports({ searchParams }: { searchParams: Promise<{ r?: string; from?: string; to?: string }> }) {
+const TABS = [["sales", "Sales"], ["profit", "Profit"], ["cash", "Cash"], ["owed", "Owed"], ["stock", "Stock"]] as const;
+
+export default async function Reports({ searchParams }: { searchParams: Promise<{ t?: string; range?: string; from?: string; to?: string; saved?: string }> }) {
   await requireOwner();
   const sp = await searchParams;
-  const today = todayIST();
-  const from = sp.from || monthStart(today);
-  const to = sp.to || today;
-  const id = REPORT_LIST.some(([k]) => k === sp.r) ? sp.r! : "daybook";
-  const rep = await runReport(id, from, to);
-  const cell = (c: { key: string; type?: string }, v: string | number | null) => {
-    if (v === null || v === undefined || v === "") return "";
-    if (c.type === "money") return inr(Number(v));
-    if (c.type === "qty") return num(Number(v));
-    if (c.type === "date") return dmy(String(v));
-    if (c.key === "kind") return KIND_LABEL[String(v)] ?? String(v);
-    return String(v);
+  const tab = TABS.some(([k]) => k === sp.t) ? sp.t! : "profit";
+  const p = resolvePeriod(sp);
+  const q = (over: Record<string, string>) => {
+    const u = new URLSearchParams({ t: tab, ...(p.range === "custom" ? { from: p.from, to: p.to } : { range: p.range }), ...over });
+    return `/reports?${u.toString()}`;
   };
-  const csv = `/reports/export?r=${id}&from=${from}&to=${to}`;
+  const noPeriod = tab === "owed" || tab === "stock";
+
   return (
     <div>
-      <PageHeader title="Reports" sub={rep.dated ? `${dmy(from)} to ${dmy(to)}` : "As of now"} actions={<LinkBtn href={csv} variant="outline">Download for Excel</LinkBtn>} />
-      <div className="mb-4 flex flex-wrap gap-1.5">
-        {REPORT_LIST.map(([k, label]) => (
-          <Link key={k} href={`/reports?r=${k}&from=${from}&to=${to}`} className={`inline-flex min-h-10 items-center rounded-full border px-4 text-[13px] font-semibold no-underline ${k === id ? "border-brand bg-brand text-white" : "border-[#D4CEC0] bg-white text-ink"}`}>{label}</Link>
-        ))}
+      <PageHeader title="Reports" sub={noPeriod && tab === "stock" ? "Stock as it stands today" : `${dmy(p.from)} to ${dmy(p.to)}`} actions={<Link href="/reports/tables" className="font-semibold">Tables and Excel</Link>} />
+      {sp.saved ? <div className="mb-4"><Notice tone="ok">Cost prices saved. Profit now includes those items.</Notice></div> : null}
+
+      <div className="-mx-4 mb-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+        <div className="inline-flex gap-1.5">
+          {TABS.map(([k, label]) => (
+            <Link key={k} href={q({ t: k })} aria-current={k === tab ? "page" : undefined}
+              className={`inline-flex min-h-11 items-center rounded-full border px-5 text-[14px] font-semibold no-underline ${k === tab ? "border-brand bg-brand text-white" : "border-[#D4CEC0] bg-white text-ink"}`}>{label}</Link>
+          ))}
+        </div>
       </div>
-      {rep.dated ? (
-        <Card className="mb-4">
-          <form action="/reports" className="flex flex-wrap items-end gap-3">
-            <input type="hidden" name="r" value={id} />
-            <Field label="From" className="w-[160px]"><input type="date" name="from" defaultValue={from} className={inputCls} /></Field>
-            <Field label="To" className="w-[160px]"><input type="date" name="to" defaultValue={to} className={inputCls} /></Field>
-            <Btn type="submit" variant="outline">Apply</Btn>
-          </form>
-        </Card>
-      ) : null}
-      {rep.note ? <div className="mb-4"><Notice>{rep.note}</Notice></div> : null}
-      <Card pad={false}>
-        {rep.rows.length === 0 ? <div className="p-5"><Empty>No data for this period.</Empty></div> : (
-          <Table min={560}>
-            <thead><tr>{rep.cols.map((c) => <th key={c.key} className={`${th} ${["money", "qty", "int"].includes(c.type ?? "") ? "text-right" : ""}`}>{c.label}</th>)}</tr></thead>
-            <tbody>{rep.rows.slice(0, 1000).map((r, i) => (
-              <tr key={i}>{rep.cols.map((c) => <td key={c.key} className={`${td} ${["money", "qty", "int"].includes(c.type ?? "") ? "tnum text-right" : ""} ${c.type === "money" && Number(r[c.key]) < 0 ? "text-danger" : ""}`}>{cell(c, r[c.key])}</td>)}</tr>
-            ))}</tbody>
-          </Table>
-        )}
-      </Card>
-      {rep.rows.length > 1000 ? <p className="mt-2 text-[13px] text-muted">Showing the first 1,000 rows. Download for the full list.</p> : null}
+
+      {tab === "stock" ? null : (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          {RANGES.map(([k, label]) => (
+            <Link key={k} href={`/reports?t=${tab}&range=${k}`} className={`inline-flex min-h-10 items-center rounded-lg px-3.5 text-[13px] font-semibold no-underline ${p.range === k ? "bg-[#14281D] text-white" : "bg-[#EAE6DC] text-[#4F4B43]"}`}>{label}</Link>
+          ))}
+          <details className="group">
+            <summary className="inline-flex min-h-10 cursor-pointer list-none items-center rounded-lg bg-[#EAE6DC] px-3.5 text-[13px] font-semibold text-[#4F4B43]">Pick dates</summary>
+            <Card className="absolute z-10 mt-1.5 w-[min(92vw,360px)] shadow-lg">
+              <form action="/reports" className="flex flex-wrap items-end gap-3">
+                <input type="hidden" name="t" value={tab} />
+                <Field label="From" className="flex-1"><input type="date" name="from" defaultValue={p.from} className={inputCls} /></Field>
+                <Field label="To" className="flex-1"><input type="date" name="to" defaultValue={p.to} className={inputCls} /></Field>
+                <Btn type="submit">Show</Btn>
+              </form>
+            </Card>
+          </details>
+        </div>
+      )}
+
+      {tab === "sales" ? <SalesTab p={p} /> : tab === "profit" ? <ProfitTab p={p} /> : tab === "cash" ? <CashTab p={p} /> : tab === "owed" ? <OwedTab p={p} /> : <StockTab p={p} />}
     </div>
   );
 }

@@ -45,7 +45,7 @@ export default async function BillList({ title, kinds, base, newHref, sp, tabs }
 
   return (
     <div>
-      <PageHeader title={title} sub={`${sum.n} from ${dmy(from)} to ${dmy(to)}`} actions={<LinkBtn href={newHref}>New</LinkBtn>} />
+      <PageHeader title={title} sub={`${sum.n} from ${dmy(from)} to ${dmy(to)}`} actions={<LinkBtn href={newHref}>{newHref.startsWith("/purchases") ? "Add purchase" : "New"}</LinkBtn>} />
       {tabs ? (
         <div className="mb-4 inline-flex gap-0.5 rounded-xl bg-[#EAE6DC] p-1">
           {tabs.map((t) => (

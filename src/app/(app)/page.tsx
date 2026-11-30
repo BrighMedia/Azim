@@ -17,7 +17,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const alerts: { title: string; body: string; cta: string; href: string }[] = [];
   const pg = gapDays(d.last.purchase);
   if (owner && (pg === null || pg > 7)) {
-    alerts.push({ title: d.last.purchase ? `No purchase entered since ${dmy(d.last.purchase)}` : "No purchase entered yet", body: "Stock and profit are only right when purchases are entered.", cta: "Add purchase", href: "/purchases/new" });
+    alerts.push({ title: d.last.purchase ? `No purchase entered since ${dmy(d.last.purchase)}` : "No purchase entered yet", body: "Stock and profit are only right when purchases are entered.", cta: "Add purchase", href: "/purchases/quick" });
   }
   if (d.neg.n > 0) {
     alerts.push({ title: `${d.neg.n} items are below zero stock`, body: d.neg.worst ? `Biggest gap: ${d.neg.worst}, ${num(-(d.neg.worst_qty ?? 0))} ${d.neg.worst_unit} short.` : "", cta: "Count stock", href: "/items/count" });

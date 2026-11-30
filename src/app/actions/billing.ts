@@ -55,6 +55,11 @@ export async function saveBill(input: BillInput): Promise<Result> {
       await tx`insert into txn_lines ${tx(rows, "txn_id", "position", "item_id", "qty", "unit", "rate", "amount")}`;
       if (paid > 0) await tx`insert into txn_payments (txn_id, mode, amount) values (${txnId}, ${input.mode}, ${paid})`;
 
+      // A purchase sets what each item now costs, which is what the profit report uses.
+      if (input.kind === "purchase") {
+        for (const l of lines) if (l.rate > 0) await tx`update items set purchase_price=${l.rate} where id=${l.itemId}`;
+      }
+
       // Remember this party's rate so the next bill fills in automatically.
       if (input.partyId && (input.kind === "sale" || input.kind === "purchase")) {
         for (const l of lines) {
