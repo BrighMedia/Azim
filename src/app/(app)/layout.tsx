@@ -36,7 +36,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         </div>
       </aside>
 
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 overflow-x-clip">
         {/* Phone: slim top bar */}
         <header className="no-print sticky top-0 z-20 flex h-14 items-center justify-between bg-side px-4 text-white md:hidden">
           <Link href="/" className="flex items-center gap-2.5 no-underline">

@@ -3,6 +3,7 @@ import { requireSession } from "@/lib/auth";
 import { loadDashboard } from "@/lib/dashboard";
 import { dmy, dmyShort, inr, num, todayIST, weekday } from "@/lib/format";
 import { saleStatus } from "@/lib/billing";
+import { hideAlert, showAllAlerts } from "@/app/actions/alerts";
 import { Card, CardTitle, Chip, Icon, LinkBtn, Notice } from "@/components/ui";
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ date?: string; denied?: string }> }) {
@@ -11,21 +12,24 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
   const today = todayIST();
   const date = sp.date && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) ? sp.date : today;
   const owner = s.role === "owner";
-  const d = await loadDashboard(date);
+  const d = await loadDashboard(date, s.id);
 
   const gapDays = (from: string | null) => (from ? Math.round((Date.parse(date) - Date.parse(from)) / 86400000) : null);
-  const alerts: { title: string; body: string; cta: string; href: string }[] = [];
+  const alerts: { key: string; title: string; body: string; cta: string; href: string }[] = [];
   const pg = gapDays(d.last.purchase);
   if (owner && (pg === null || pg > 7)) {
-    alerts.push({ title: d.last.purchase ? `No purchase entered since ${dmy(d.last.purchase)}` : "No purchase entered yet", body: "Stock and profit are only right when purchases are entered.", cta: "Add purchase", href: "/purchases/quick" });
+    alerts.push({ key: "purchase", title: d.last.purchase ? `No purchase entered since ${dmy(d.last.purchase)}` : "No purchase entered yet", body: "Stock and profit are only right when purchases are entered.", cta: "Add purchase", href: "/purchases/quick" });
   }
   if (d.neg.n > 0) {
-    alerts.push({ title: `${d.neg.n} items are below zero stock`, body: d.neg.worst ? `Biggest gap: ${d.neg.worst}, ${num(-(d.neg.worst_qty ?? 0))} ${d.neg.worst_unit} short.` : "", cta: "Count stock", href: "/items/count" });
+    alerts.push({ key: "negstock", title: `${d.neg.n} items are below zero stock`, body: d.neg.worst ? `Biggest gap: ${d.neg.worst}, ${num(-(d.neg.worst_qty ?? 0))} ${d.neg.worst_unit} short.` : "", cta: "Count stock", href: "/items/count" });
   }
   if (d.ph.with_phone < d.ph.total * 0.5) {
-    alerts.push({ title: `${d.ph.total - d.ph.with_phone} parties have no phone number`, body: "Needed for WhatsApp reminders.", cta: "Add numbers", href: "/reminders" });
+    alerts.push({ key: "phones", title: `${d.ph.total - d.ph.with_phone} parties have no phone number`, body: "Needed for WhatsApp reminders.", cta: "Add numbers", href: "/reminders" });
   }
-  const shown = alerts.slice(0, 2);
+  const isHidden = (k: string) => d.hidden.some((h) => h.key === k && h.hidden_until >= today);
+  const visible = alerts.filter((a) => !isHidden(a.key));
+  const hiddenCount = alerts.length - visible.length;
+  const shown = visible.slice(0, 2);
 
   const maxBar = Math.max(1, ...d.bars.map((b) => b.v));
   const monthMoney = d.month.cash + d.month.upi;
@@ -44,14 +48,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     <div className="flex flex-col gap-5">
       {sp.denied ? <Notice tone="danger">That page is only for the owner.</Notice> : null}
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <h1 className="text-[26px] font-bold leading-tight tracking-tight sm:text-[28px]">Home</h1>
           <div className="mt-0.5 text-muted">{weekday(date)}, {dmy(date)}</div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <form className="flex items-center gap-2" action="/">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <form className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none" action="/">
             <label className="sr-only" htmlFor="d">Date</label>
-            <input id="d" name="date" type="date" defaultValue={date} max={today} className="h-11 rounded-xl border border-[#D4CEC0] bg-white px-3" />
+            <input id="d" name="date" type="date" defaultValue={date} max={today} className="h-11 min-w-0 flex-1 rounded-xl border border-[#D4CEC0] bg-white px-3 sm:flex-none" />
             <button className="min-h-11 cursor-pointer rounded-xl border border-[#D4CEC0] bg-white px-4 font-semibold">Go</button>
           </form>
           <LinkBtn href="/sales/new" className="max-md:hidden"><Icon name="plus" />New sale</LinkBtn>
@@ -61,16 +65,27 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
       {shown.length ? (
         <section aria-label="To do" className="rounded-[14px] border border-warn-line bg-warn-bg px-4 py-1 sm:px-5">
           {shown.map((a, i) => (
-            <div key={a.title} className={`flex flex-wrap items-center gap-x-3 gap-y-2 py-3 ${i < shown.length - 1 ? "border-b border-warn-line" : ""}`}>
+            <div key={a.key} className={`flex flex-wrap items-center gap-x-3 gap-y-2 py-3 ${i < shown.length - 1 ? "border-b border-warn-line" : ""}`}>
               <div className="min-w-0 flex-[1_1_220px]">
                 <div className="font-semibold text-[#4A2B05]">{a.title}</div>
                 {a.body ? <div className="text-[13px] text-warn-ink">{a.body}</div> : null}
               </div>
-              <Link href={a.href} className="inline-flex min-h-11 items-center rounded-[10px] border border-[#D9B26A] bg-white px-4 text-[14px] font-semibold text-[#6A3C05] no-underline">{a.cta}</Link>
+              <div className="flex items-center gap-2">
+                <Link href={a.href} className="inline-flex min-h-11 items-center rounded-[10px] border border-[#D9B26A] bg-white px-4 text-[14px] font-semibold text-[#6A3C05] no-underline">{a.cta}</Link>
+                <details className="relative">
+                  <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded-[10px] px-3 text-[14px] font-semibold text-warn-ink">Hide</summary>
+                  <div className="absolute right-0 z-10 mt-1 flex w-52 flex-col gap-1 rounded-xl border border-line bg-white p-1.5 shadow-lg">
+                    <form action={hideAlert}><input type="hidden" name="key" value={a.key} /><input type="hidden" name="days" value="14" /><button className="min-h-11 w-full cursor-pointer rounded-lg border-0 bg-transparent px-3 text-left text-[14px] font-medium text-ink hover:bg-[#F2EFE8]">Hide for 2 weeks</button></form>
+                    <form action={hideAlert}><input type="hidden" name="key" value={a.key} /><input type="hidden" name="days" value="0" /><button className="min-h-11 w-full cursor-pointer rounded-lg border-0 bg-transparent px-3 text-left text-[14px] font-medium text-ink hover:bg-[#F2EFE8]">Hide for good</button></form>
+                  </div>
+                </details>
+              </div>
             </div>
           ))}
-          {alerts.length > shown.length ? <div className="pb-2.5 text-[13px] text-warn-ink">and {alerts.length - shown.length} more things to fix in Settings and Stock.</div> : null}
         </section>
+      ) : null}
+      {hiddenCount > 0 ? (
+        <form action={showAllAlerts} className="-mt-2"><button className="min-h-11 cursor-pointer border-0 bg-transparent p-0 text-[13px] font-semibold text-brand underline">Show {hiddenCount} hidden {hiddenCount === 1 ? "warning" : "warnings"}</button></form>
       ) : null}
 
       <section aria-label="Key figures" className="grid grid-cols-2 gap-3 lg:grid-cols-4">

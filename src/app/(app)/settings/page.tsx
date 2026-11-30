@@ -50,6 +50,11 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         </Card>
       </div>
       <Card>
+        <CardTitle>Backup</CardTitle>
+        <p className="mb-3 text-[#4F4B43]">Your free database plan keeps no backups of its own. Download a copy of everything now and then, and keep it somewhere safe (a drive or your email). It is a single small file.</p>
+        <a href="/api/backup" className="inline-flex min-h-11 items-center rounded-xl bg-brand px-5 font-semibold text-white no-underline">Download full backup</a>
+      </Card>
+      <Card>
         <CardTitle>Recent activity</CardTitle>
         {log.map((l, i) => <div key={i} className="flex flex-wrap gap-x-3 border-t border-[#F2EFE8] py-1.5 text-[13px]"><span className="w-28 text-muted">{l.at}</span><span className="w-24 font-semibold">{l.actor}</span><span>{l.action} {l.entity} {l.entity_id}</span></div>)}
         {log.length === 0 ? <div className="text-muted">Nothing yet.</div> : null}

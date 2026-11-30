@@ -19,7 +19,7 @@ export default function TabBar() {
       {tabs.map((t) => {
         const active = t.href === "/" ? path === "/" : path === t.href || (t.href !== "/sales/new" && path.startsWith(t.href + "/"));
         return (
-          <Link key={t.href} href={t.href} aria-current={active ? "page" : undefined} className="flex flex-1 flex-col items-center justify-center gap-0.5 text-[12px] font-medium no-underline">
+          <Link key={t.href} href={t.href} prefetch aria-current={active ? "page" : undefined} className="flex flex-1 flex-col items-center justify-center gap-0.5 text-[12px] font-medium no-underline">
             {t.big ? (
               <span className="-mt-6 flex size-14 items-center justify-center rounded-full bg-brand text-white shadow-lg"><Icon name="plus" size={26} /></span>
             ) : (

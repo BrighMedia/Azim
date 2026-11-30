@@ -4,12 +4,12 @@ import { addDays, monthStart } from "./format";
 export type Dash = Awaited<ReturnType<typeof loadDashboard>>;
 
 /** Everything the dashboard shows, fetched side by side so the page costs one round trip, not eighteen. */
-export async function loadDashboard(date: string) {
+export async function loadDashboard(date: string, userId: string) {
   const ms = monthStart(date);
   const prevEnd = addDays(ms, -1);
   const prevStart = monthStart(prevEnd);
 
-  const [today, money, owe, bars, month, prev, recent, debtors, negCount, last, phones] = await Promise.all([
+  const [today, money, owe, bars, month, prev, recent, debtors, negCount, last, phones, hidden] = await Promise.all([
     sql<{ n: number; total: number; paid: number }[]>`
       select count(*)::int n, coalesce(sum(total),0) total, coalesce(sum(paid),0) paid from transactions
       where kind='sale' and status<>'cancelled' and txn_date=${date}`.then((r) => r[0]),
@@ -54,7 +54,8 @@ export async function loadDashboard(date: string) {
              (select max(txn_date) from transactions where kind='expense' and status<>'cancelled' and txn_date<=${date}) expense`.then((r) => r[0]),
     sql<{ total: number; with_phone: number }[]>`
       select count(*)::int total, count(*) filter (where coalesce(phone,'')<>'')::int with_phone from parties where active`.then((r) => r[0]),
+    sql<{ key: string; hidden_until: string }[]>`select key, hidden_until from alert_prefs where user_id=${userId}`,
   ]);
 
-  return { today, money, owe, bars: bars.reverse(), month, prev, recent, debtors, neg: negCount, last, ph: phones };
+  return { today, money, owe, bars: bars.reverse(), month, prev, recent, debtors, neg: negCount, last, ph: phones, hidden };
 }
