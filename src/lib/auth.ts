@@ -33,9 +33,20 @@ export async function getSession(): Promise<Session | null> {
   return { id: u.id, name: row.name, email: u.email ?? "", role: row.role };
 }
 
+/** True when someone is signed in to Supabase, whether or not they are approved staff. */
+async function hasSupabaseUser(): Promise<boolean> {
+  if (authDisabled()) return false;
+  const jar = await cookies();
+  const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    cookies: { getAll: () => jar.getAll(), setAll: () => {} },
+  });
+  const { data } = await supabase.auth.getUser();
+  return !!data.user;
+}
+
 export async function requireSession(): Promise<Session> {
   const s = await getSession();
-  if (!s) redirect("/login");
+  if (!s) redirect((await hasSupabaseUser()) ? "/login?denied=1" : "/login");
   return s;
 }
 
