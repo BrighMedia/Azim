@@ -20,8 +20,9 @@ export async function middleware(req: NextRequest) {
       },
     },
   });
-  const { data } = await supabase.auth.getUser();
-  if (!data.user && path !== "/login") return NextResponse.redirect(new URL("/login", req.url));
+  // getClaims checks the signed token locally and refreshes it when it has expired: no network call per page.
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims && path !== "/login") return NextResponse.redirect(new URL("/login", req.url));
   return res;
 }
 

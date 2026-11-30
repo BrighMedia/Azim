@@ -33,21 +33,31 @@ export default async function Items({ searchParams }: { searchParams: Promise<{ 
           {s.role === "owner" ? <span className="ml-auto text-[13px] text-muted">Stock value at purchase price: <b className="text-ink">{inr(value)}</b></span> : null}
         </form>
       </Card>
-      <Card pad={false}>
-        {rows.length === 0 ? <div className="p-5"><Empty>No items match.</Empty></div> : (
-          <Table min={640}>
-            <thead><tr><th className={th}>Item</th><th className={`${th} text-right`}>Stock</th><th className={`${th} text-right`}>Sale rate</th>{s.role === "owner" ? <th className={`${th} text-right`}>Purchase rate</th> : null}</tr></thead>
-            <tbody>{rows.map((r) => (
-              <tr key={r.id} className="hover:bg-[#FAF8F4]">
-                <td className={td}><Link href={`/items/${r.id}`} className="font-semibold text-ink no-underline">{r.name}</Link>{r.item_type === "service" ? <span className="ml-2"><Chip>Service</Chip></span> : null}</td>
-                <td className={`${td} tnum text-right font-semibold ${r.stock < 0 ? "text-danger" : ""}`}>{r.item_type === "service" ? "" : `${num(r.stock)} ${r.unit}`}</td>
-                <td className={`${td} tnum text-right`}>{inr(r.sale_price)}</td>
-                {s.role === "owner" ? <td className={`${td} tnum text-right`}>{inr(r.purchase_price)}</td> : null}
-              </tr>
-            ))}</tbody>
-          </Table>
-        )}
-      </Card>
+      {rows.length === 0 ? <Card><Empty>No items match.</Empty></Card> : (
+        <>
+          <div className="flex flex-col gap-2.5 md:hidden">
+            {rows.map((r) => (
+              <Link key={r.id} href={`/items/${r.id}`} className="flex min-h-16 items-center justify-between gap-3 rounded-[14px] border border-line bg-white px-4 py-3 text-ink no-underline">
+                <div className="min-w-0"><div className="truncate text-[16px] font-semibold">{r.name}</div><div className="text-[13px] text-muted">Sale {inr(r.sale_price)} per {r.unit}</div></div>
+                <div className={`tnum shrink-0 text-right text-[16px] font-bold ${r.stock < 0 ? "text-danger" : ""}`}>{r.item_type === "service" ? "" : `${num(r.stock)} ${r.unit}`}</div>
+              </Link>
+            ))}
+          </div>
+          <Card pad={false} className="hidden md:block">
+            <Table min={640}>
+              <thead><tr><th className={th}>Item</th><th className={`${th} text-right`}>Stock</th><th className={`${th} text-right`}>Sale rate</th>{s.role === "owner" ? <th className={`${th} text-right`}>Purchase rate</th> : null}</tr></thead>
+              <tbody>{rows.map((r) => (
+                <tr key={r.id} className="hover:bg-[#FAF8F4]">
+                  <td className={td}><Link href={`/items/${r.id}`} className="font-semibold text-ink no-underline">{r.name}</Link>{r.item_type === "service" ? <span className="ml-2"><Chip>Service</Chip></span> : null}</td>
+                  <td className={`${td} tnum text-right font-semibold ${r.stock < 0 ? "text-danger" : ""}`}>{r.item_type === "service" ? "" : `${num(r.stock)} ${r.unit}`}</td>
+                  <td className={`${td} tnum text-right`}>{inr(r.sale_price)}</td>
+                  {s.role === "owner" ? <td className={`${td} tnum text-right`}>{inr(r.purchase_price)}</td> : null}
+                </tr>
+              ))}</tbody>
+            </Table>
+          </Card>
+        </>
+      )}
     </div>
   );
 }

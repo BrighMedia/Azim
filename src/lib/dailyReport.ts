@@ -1,31 +1,33 @@
 import { sql } from "./db";
+import { getShop } from "./shop";
 import { dmy, inr, num, weekday } from "./format";
 
 export type DailyReport = Awaited<ReturnType<typeof buildDailyReport>>;
 
 export async function buildDailyReport(date: string) {
-  const [shopRow] = await sql<{ value: { name: string } }[]>`select value from app_settings where key='shop'`;
-  const shop = shopRow?.value.name ?? "S.S Tradings";
-  const [sales] = await sql<{ n: number; total: number }[]>`
-    select count(*)::int n, coalesce(sum(total),0) total from transactions where kind='sale' and status<>'cancelled' and txn_date=${date}`;
-  const [money] = await sql<{ cash: number; upi: number; cheque: number; total: number }[]>`
-    select coalesce(sum(amount) filter (where mode='cash' and amount>0),0) cash, coalesce(sum(amount) filter (where mode='upi' and amount>0),0) upi,
-      coalesce(sum(amount) filter (where mode='cheque' and amount>0),0) cheque, coalesce(sum(amount) filter (where amount>0),0) total
-    from v_money where txn_date=${date}`;
-  const [pur] = await sql<{ n: number; total: number }[]>`
-    select count(*)::int n, coalesce(sum(total),0) total from transactions where kind='purchase' and status<>'cancelled' and txn_date=${date}`;
-  const [exp] = await sql<{ n: number; total: number }[]>`
-    select count(*)::int n, coalesce(sum(total),0) total from transactions where kind='expense' and status<>'cancelled' and txn_date=${date}`;
-  const [owe] = await sql<{ collect: number; pay: number }[]>`
-    select coalesce(sum(balance) filter (where balance>0),0) collect, coalesce(-sum(balance) filter (where balance<0),0) pay from v_party_balance`;
-  const top = await sql<{ name: string; qty: number; unit: string; amount: number }[]>`
-    select i.name, sum(l.qty) qty, i.unit, sum(l.amount) amount from txn_lines l join transactions t on t.id=l.txn_id join items i on i.id=l.item_id
-    where t.kind='sale' and t.status<>'cancelled' and t.txn_date=${date} group by i.id, i.name, i.unit order by amount desc limit 3`;
-  const [neg] = await sql<{ n: number }[]>`
-    select count(*)::int n from v_item_stock s join items i on i.id=s.item_id where i.active and i.item_type='product' and s.stock<0`;
-  const worst = await sql<{ name: string; stock: number; unit: string }[]>`
-    select i.name, s.stock, i.unit from v_item_stock s join items i on i.id=s.item_id where i.active and i.item_type='product' and s.stock<0 order by s.stock limit 3`;
-  const [last] = await sql<{ purchase: string | null }[]>`select max(txn_date) purchase from transactions where kind='purchase' and status<>'cancelled' and txn_date<=${date}`;
+  const [shop, sales, money, pur, exp, owe, top, neg, worst, last] = await Promise.all([
+    getShop().then((x) => x.name),
+    sql<{ n: number; total: number }[]>`
+      select count(*)::int n, coalesce(sum(total),0) total from transactions where kind='sale' and status<>'cancelled' and txn_date=${date}`.then((r) => r[0]),
+    sql<{ cash: number; upi: number; cheque: number; total: number }[]>`
+      select coalesce(sum(amount) filter (where mode='cash' and amount>0),0) cash, coalesce(sum(amount) filter (where mode='upi' and amount>0),0) upi,
+        coalesce(sum(amount) filter (where mode='cheque' and amount>0),0) cheque, coalesce(sum(amount) filter (where amount>0),0) total
+      from v_money where txn_date=${date}`.then((r) => r[0]),
+    sql<{ n: number; total: number }[]>`
+      select count(*)::int n, coalesce(sum(total),0) total from transactions where kind='purchase' and status<>'cancelled' and txn_date=${date}`.then((r) => r[0]),
+    sql<{ n: number; total: number }[]>`
+      select count(*)::int n, coalesce(sum(total),0) total from transactions where kind='expense' and status<>'cancelled' and txn_date=${date}`.then((r) => r[0]),
+    sql<{ collect: number; pay: number }[]>`
+      select coalesce(sum(balance) filter (where balance>0),0) collect, coalesce(-sum(balance) filter (where balance<0),0) pay from v_party_balance`.then((r) => r[0]),
+    sql<{ name: string; qty: number; unit: string; amount: number }[]>`
+      select i.name, sum(l.qty) qty, i.unit, sum(l.amount) amount from txn_lines l join transactions t on t.id=l.txn_id join items i on i.id=l.item_id
+      where t.kind='sale' and t.status<>'cancelled' and t.txn_date=${date} group by i.id, i.name, i.unit order by amount desc limit 3`,
+    sql<{ n: number }[]>`
+      select count(*)::int n from v_item_stock s join items i on i.id=s.item_id where i.active and i.item_type='product' and s.stock<0`.then((r) => r[0]),
+    sql<{ name: string; stock: number; unit: string }[]>`
+      select i.name, s.stock, i.unit from v_item_stock s join items i on i.id=s.item_id where i.active and i.item_type='product' and s.stock<0 order by s.stock limit 3`,
+    sql<{ purchase: string | null }[]>`select max(txn_date) purchase from transactions where kind='purchase' and status<>'cancelled' and txn_date<=${date}`.then((r) => r[0]),
+  ]);
 
   const attention: string[] = [];
   if (!last.purchase) attention.push("No purchase has been entered yet.");

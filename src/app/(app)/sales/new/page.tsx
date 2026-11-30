@@ -10,7 +10,7 @@ export default async function NewSale({ searchParams }: { searchParams: Promise<
   const d = await loadBillFormData("sale");
   return (
     <>
-      <PageHeader title="New sale" sub={`Invoice ${d.nextNumber}`} />
+      <PageHeader title="New sale" sub={`Estimate ${d.nextNumber}`} />
       <BillForm kind="sale" items={d.items} parties={d.parties} rates={d.rates} shop={d.shop} nextNumber={d.nextNumber} today={todayIST()} preParty={sp.party ? Number(sp.party) : null} />
     </>
   );

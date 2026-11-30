@@ -7,6 +7,7 @@ import { Card, CardTitle, Chip, LinkBtn, Notice, Table, td, th } from "./ui";
 import { loadReceipt, loadTxn } from "@/lib/billdata";
 import type { Session } from "@/lib/auth";
 import { dmy, inr, inr2, KIND_LABEL, num } from "@/lib/format";
+import { saleStatus } from "@/lib/billing";
 
 export default async function BillDetail({ id, kinds, base, session, print }: { id: number; kinds: string[]; base: string; session: Session; print: boolean }) {
   const t = await loadTxn(id);
@@ -15,7 +16,8 @@ export default async function BillDetail({ id, kinds, base, session, print }: { 
   const cancelled = t.status === "cancelled";
   const phone = t.phone ? `91${t.phone.replace(/\D/g, "").slice(-10)}` : null;
   const text = `${r.shop.name}\n${r.title} ${r.number}, ${dmy(r.date)}\nTotal ${inr(t.total)}${t.paid ? `, received ${inr(t.paid)}` : ""}${t.balance > 0 ? `, balance ${inr(t.balance)}` : ""}\n${r.shop.footer ?? "Thank you."}`;
-  const status = cancelled ? <Chip tone="due">Cancelled</Chip> : t.balance <= 0.5 ? <Chip tone="ok">Paid</Chip> : t.paid > 0 ? <Chip tone="warn">Part paid</Chip> : <Chip tone="due">Due</Chip>;
+  const st = saleStatus(t.kind === "sale" ? t.due : t.balance, t.paid, t.balance);
+  const status = cancelled ? <Chip tone="due">Cancelled</Chip> : <Chip tone={st.tone}>{st.label}</Chip>;
 
   return (
     <div className="flex flex-col gap-5">
@@ -50,7 +52,8 @@ export default async function BillDetail({ id, kinds, base, session, print }: { 
             {r.roundOff ? <div className="flex justify-between text-[#4F4B43]"><span>Round off</span><span className="tnum">{inr2(r.roundOff)}</span></div> : null}
             <div className="flex items-baseline justify-between border-t border-[#EEEBE3] pt-2"><span className="font-semibold">Total</span><span className="tnum text-[24px] font-bold">{inr(r.total)}</span></div>
             {r.paid > 0 ? <div className="flex justify-between text-[#4F4B43]"><span>Received ({r.mode})</span><span className="tnum">{inr(r.paid)}</span></div> : null}
-            {r.balance > 0 ? <div className="flex justify-between font-semibold text-danger"><span>Balance on account</span><span className="tnum">{inr(r.balance)}</span></div> : null}
+            {r.balance > 0 ? <div className="flex justify-between text-[#4F4B43]"><span>Put on account when billed</span><span className="tnum">{inr(r.balance)}</span></div> : null}
+            {t.kind === "sale" && t.due > 0.5 ? <div className="flex justify-between font-semibold text-danger"><span>Still unpaid</span><span className="tnum">{inr(t.due)}</span></div> : null}
             {t.note ? <div className="mt-2 text-[13px] text-muted">Note: {t.note}</div> : null}
           </div>
         </Card>

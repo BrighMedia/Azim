@@ -41,6 +41,7 @@ export function buildReceipt(r: ReceiptData, cols = 48): Uint8Array {
   raw(ESC, 0x61, 0);                    // left
   rule();
   text(pair(`${r.title} ${r.number}`, r.date.split("-").reverse().join("-"), cols));
+  if (r.title === "Estimate") text("Estimate only, not a tax invoice");
   text(`Party: ${r.partyName}`);
   rule();
   for (const l of r.lines) {

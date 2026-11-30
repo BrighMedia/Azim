@@ -31,7 +31,7 @@ export default function PrintActions({ id, receipt, auto }: { id: number; receip
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Btn type="button" onClick={() => print()}><Icon name="printer" />Print receipt</Btn>
-      <Btn type="button" variant="outline" onClick={() => print("a4")}>Print A4 invoice</Btn>
+      <Btn type="button" variant="outline" onClick={() => print("a4")}>Print A4 estimate</Btn>
       {msg ? <span role="status" className="text-[13px] text-muted">{msg}</span> : null}
     </div>
   );

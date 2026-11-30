@@ -7,7 +7,7 @@ const g = globalThis as unknown as { __sql?: postgres.Sql };
 export const sql: postgres.Sql =
   g.__sql ??
   (g.__sql = postgres(process.env.DATABASE_URL ?? "postgres://postgres@127.0.0.1:5433/sstrading", {
-    max: 5,
+    max: 8, // pages run their queries side by side, so the pool needs room
     prepare: false, // required for the Supabase transaction pooler
     idle_timeout: 20,
     connect_timeout: 10,

@@ -45,5 +45,12 @@ export type ReceiptData = {
 };
 
 export const BILL_TITLES: Record<string, string> = {
-  sale: "Invoice", purchase: "Purchase bill", purchase_order: "Purchase order", sale_return: "Sale return", purchase_return: "Purchase return",
+  sale: "Estimate", purchase: "Purchase bill", purchase_order: "Purchase order", sale_return: "Sale return", purchase_return: "Purchase return",
 };
+
+/** Paid / part paid / due for an estimate, from what is genuinely still unpaid (oldest bills are settled first). */
+export function saleStatus(due: number, paid: number, balance: number): { label: string; tone: "ok" | "warn" | "due" } {
+  if (due <= 0.5) return { label: "Paid", tone: "ok" };
+  if (paid > 0 || due < balance - 0.5) return { label: "Part paid", tone: "warn" };
+  return { label: "Due", tone: "due" };
+}

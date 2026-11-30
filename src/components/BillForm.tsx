@@ -127,7 +127,7 @@ export default function BillForm({
   const enterNext = (e: React.KeyboardEvent, next: () => void) => { if (e.key === "Enter") { e.preventDefault(); next(); } };
 
   return (
-    <div className="flex flex-wrap items-start gap-5">
+    <div className="flex flex-wrap items-start gap-5 pb-28 md:pb-0">
       <div className="flex min-w-0 flex-[2_1_620px] flex-col gap-4">
         <Card>
           <CardTitle>{isSale ? "Customer" : isOrder ? "Supplier" : "Supplier"}</CardTitle>
@@ -153,9 +153,9 @@ export default function BillForm({
 
         <Card>
           <CardTitle right={<span className="text-[13px] text-muted">Enter moves along. Ctrl S saves, Ctrl P saves and prints.</span>}>Items</CardTitle>
-          <div className="overflow-x-auto pb-24">
-            <div className="min-w-[680px]">
-              <div className="flex gap-2.5 border-b border-[#EEEBE3] py-1.5 text-[12px] font-semibold text-muted">
+          <div className="md:overflow-x-auto md:pb-24">
+            <div className="md:min-w-[680px]">
+              <div className="hidden gap-2.5 border-b border-[#EEEBE3] py-1.5 text-[12px] font-semibold text-muted md:flex">
                 <span className="w-6">#</span><span className="flex-1">Item</span><span className="w-24 text-right">Qty</span>
                 <span className="w-14">Unit</span><span className="w-28 text-right">Rate</span><span className="w-28 text-right">Amount</span><span className="w-9" />
               </div>
@@ -163,9 +163,9 @@ export default function BillForm({
                 const it = l.itemId ? itemById.get(l.itemId) : undefined;
                 const amt = r2((Number(l.qty) || 0) * (Number(l.rate) || 0));
                 return (
-                  <div key={l.key} className="flex items-start gap-2.5 border-b border-[#F2EFE8] py-2">
-                    <span className="mt-3 w-6 text-muted">{idx + 1}</span>
-                    <div className="min-w-0 flex-1">
+                  <div key={l.key} className="flex flex-wrap items-start gap-2 border-b border-[#F2EFE8] py-3 md:flex-nowrap md:gap-2.5 md:py-2">
+                    <span className="mt-3 hidden w-6 text-muted md:block">{idx + 1}</span>
+                    <div className="min-w-0 flex-1 basis-[60%] md:basis-0">
                       <Combo ariaLabel={`Item ${idx + 1}`} options={itemOptions} value={l.search} placeholder="Type item name"
                         inputRef={(el) => { refs.current[`${l.key}-item`] = el; }}
                         onChange={(t) => update(l.key, { search: t, itemId: null })} onPick={(o) => pickItem(l.key, o)} />
@@ -176,22 +176,33 @@ export default function BillForm({
                         </div>
                       ) : null}
                     </div>
-                    <input aria-label={`Quantity ${idx + 1}`} inputMode="decimal" value={l.qty} ref={(el) => { refs.current[`${l.key}-qty`] = el; }}
-                      onChange={(e) => update(l.key, { qty: e.target.value })} onKeyDown={(e) => enterNext(e, () => refs.current[`${l.key}-rate`]?.focus())}
-                      className={`${inputCls} w-24! text-right`} />
-                    <span className="mt-3 w-14 text-[13px]">{it?.unit ?? ""}</span>
-                    <input aria-label={`Rate ${idx + 1}`} inputMode="decimal" value={l.rate} ref={(el) => { refs.current[`${l.key}-rate`] = el; }}
-                      onChange={(e) => update(l.key, { rate: e.target.value, source: "manual" })}
-                      onKeyDown={(e) => enterNext(e, () => (idx === lines.length - 1 ? addLine() : refs.current[`${lines[idx + 1].key}-item`]?.focus()))}
-                      className={`${inputCls} w-28! text-right`} />
-                    <span className="tnum mt-3 w-28 text-right font-semibold">{amt ? inr2(amt) : ""}</span>
-                    <button type="button" aria-label={`Remove line ${idx + 1}`} onClick={() => removeLine(l.key)} className="mt-1.5 size-9 cursor-pointer rounded-lg border-0 bg-transparent text-[18px] text-muted hover:bg-[#F2EFE8]">×</button>
+                    <button type="button" aria-label={`Remove line ${idx + 1}`} onClick={() => removeLine(l.key)} className="size-11 cursor-pointer rounded-lg border-0 bg-transparent text-[20px] text-muted hover:bg-[#F2EFE8] md:order-last md:size-9 md:text-[18px]">×</button>
+                    <div className="flex w-full items-start gap-2 md:contents">
+                      <div className="flex-1 md:w-24 md:flex-none">
+                        <span className="mb-1 block text-[12px] text-muted md:hidden">Qty{it ? ` (${it.unit})` : ""}</span>
+                        <input aria-label={`Quantity ${idx + 1}`} inputMode="decimal" value={l.qty} ref={(el) => { refs.current[`${l.key}-qty`] = el; }}
+                          onChange={(e) => update(l.key, { qty: e.target.value })} onKeyDown={(e) => enterNext(e, () => refs.current[`${l.key}-rate`]?.focus())}
+                          className={`${inputCls} text-right`} />
+                      </div>
+                      <span className="mt-3 hidden w-14 text-[13px] md:block">{it?.unit ?? ""}</span>
+                      <div className="flex-1 md:w-28 md:flex-none">
+                        <span className="mb-1 block text-[12px] text-muted md:hidden">Rate</span>
+                        <input aria-label={`Rate ${idx + 1}`} inputMode="decimal" value={l.rate} ref={(el) => { refs.current[`${l.key}-rate`] = el; }}
+                          onChange={(e) => update(l.key, { rate: e.target.value, source: "manual" })}
+                          onKeyDown={(e) => enterNext(e, () => (idx === lines.length - 1 ? addLine() : refs.current[`${lines[idx + 1].key}-item`]?.focus()))}
+                          className={`${inputCls} text-right`} />
+                      </div>
+                      <div className="flex-1 text-right md:w-28 md:flex-none">
+                        <span className="mb-1 block text-[12px] text-muted md:hidden">Amount</span>
+                        <span className="tnum block pt-2.5 font-semibold md:pt-3">{amt ? inr2(amt) : ""}</span>
+                      </div>
+                    </div>
                   </div>
                 );
               })}
             </div>
           </div>
-          <div className="-mt-20 flex flex-wrap items-end gap-3.5 border-t border-[#EEEBE3] pt-3.5">
+          <div className="flex flex-wrap items-end gap-3.5 pt-3.5 md:-mt-20 border-t border-[#EEEBE3] pt-3.5">
             <Btn type="button" variant="outline" onClick={addLine}>Add item</Btn>
             {isSale || kind === "purchase" ? (
               <>
@@ -251,6 +262,10 @@ export default function BillForm({
           <div className="rounded-xl bg-[#EDE9DF] px-2.5 py-5"><div className="shadow-[0_6px_18px_rgba(27,26,23,0.14)]"><Receipt80 r={receipt} /></div></div>
         </Card>
       </aside>
+      <div className="no-print fixed inset-x-0 bottom-16 z-20 flex items-center gap-3 border-t border-line bg-white px-4 py-2.5 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] md:hidden">
+        <div><div className="text-[12px] text-muted">Total</div><div className="tnum text-[22px] font-bold leading-tight">{inr(calc.total)}</div></div>
+        <Btn type="button" disabled={busy} onClick={() => save("print")} className="ml-auto min-h-12 flex-1 text-[16px]">Save and print</Btn>
+      </div>
     </div>
   );
 }

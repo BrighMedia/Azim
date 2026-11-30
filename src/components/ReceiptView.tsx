@@ -13,6 +13,7 @@ export function Receipt80({ r }: { r: ReceiptData }) {
       {r.shop.phone ? <div className="text-center">Ph: {r.shop.phone}</div> : null}
       {dash}
       <div className="flex justify-between"><span>{r.title} {r.number}</span><span>{dmy(r.date)}</span></div>
+      {r.title === "Estimate" ? <div className="text-center text-[11px] uppercase tracking-wide">Estimate only, not a tax invoice</div> : null}
       <div>Party: {r.partyName}</div>
       {dash}
       {r.lines.map((l, i) => (
@@ -41,7 +42,7 @@ export function Receipt80({ r }: { r: ReceiptData }) {
   );
 }
 
-/** A4 invoice for the office printer. */
+/** A4 estimate for the office printer. */
 export function InvoiceA4({ r }: { r: ReceiptData }) {
   return (
     <div className="mx-auto w-[794px] max-w-full bg-white p-10 text-[13px] text-ink">
@@ -54,6 +55,7 @@ export function InvoiceA4({ r }: { r: ReceiptData }) {
         </div>
         <div className="text-right">
           <div className="text-[20px] font-bold uppercase">{r.title}</div>
+          {r.title === "Estimate" ? <div className="text-[11px] uppercase tracking-wide text-muted">Not a tax invoice</div> : null}
           <div>No. {r.number}</div>
           <div>Date: {dmy(r.date)}</div>
         </div>

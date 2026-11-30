@@ -47,7 +47,7 @@ export function addDays(d: string, n: number): string {
 export const r2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
 export const KIND_LABEL: Record<string, string> = {
-  sale: "Sale", purchase: "Purchase", payment_in: "Payment in", payment_out: "Payment out",
+  sale: "Estimate", purchase: "Purchase", payment_in: "Payment in", payment_out: "Payment out",
   sale_return: "Sale return", purchase_return: "Purchase return", purchase_order: "Purchase order",
   estimate: "Estimate", opening_balance: "Opening balance", expense: "Expense",
 };

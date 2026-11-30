@@ -3,7 +3,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
 import { audit, sql } from "@/lib/db";
-import { requireOwner } from "@/lib/auth";
+import { forgetStaff, requireOwner } from "@/lib/auth";
+import { forgetShop } from "@/lib/shop";
 
 const t = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 
@@ -11,6 +12,7 @@ export async function saveShop(fd: FormData) {
   const s = await requireOwner();
   const value = { name: t(fd, "name") || "S.S Tradings", tagline: t(fd, "tagline"), phone: t(fd, "phone"), address: t(fd, "address"), footer: t(fd, "footer") || "Thank you. Visit again." };
   await sql`insert into app_settings (key, value) values ('shop', ${sql.json(value)}) on conflict (key) do update set value=excluded.value, updated_at=now()`;
+  forgetShop();
   await audit(s.name, "update", "settings", "shop");
   revalidatePath("/", "layout");
   redirect("/settings?saved=1");
@@ -50,6 +52,7 @@ export async function setStaffActive(fd: FormData) {
   const id = String(fd.get("user_id"));
   const active = fd.get("active") === "1";
   await sql`update staff set active=${active} where user_id=${id} and user_id <> ${s.id}`;
+  forgetStaff(id);
   await audit(s.name, active ? "activate" : "deactivate", "staff", id);
   revalidatePath("/settings");
 }

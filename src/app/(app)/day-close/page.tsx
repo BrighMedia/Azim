@@ -8,15 +8,17 @@ export default async function DayClose({ searchParams }: { searchParams: Promise
   await requireOwner();
   const sp = await searchParams;
   const date = sp.date && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) ? sp.date : todayIST();
-  const flows = await sql<{ kind: string; mode: string; amount: number }[]>`
-    select kind, mode, sum(amount) amount from v_money where txn_date=${date} group by kind, mode order by kind`;
-  const adj = await sql<{ v: number }[]>`select coalesce(sum(amount),0) v from cash_adjustments where adj_date=${date}`;
-  const [prior] = await sql<{ close_date: string; counted_cash: number }[]>`select close_date, counted_cash from day_closes where close_date < ${date} order by close_date desc limit 1`;
-  const [before] = await sql<{ v: number }[]>`
-    select coalesce((select sum(amount) from v_money where mode='cash' and txn_date < ${date}),0) + coalesce((select sum(amount) from cash_adjustments where adj_date < ${date}),0) v`;
-  const [existing] = await sql<{ counted_cash: number; counted_upi: number; note: string | null; closed_by: string }[]>`select counted_cash, counted_upi, note, closed_by from day_closes where close_date=${date}`;
-  const history = await sql<{ close_date: string; expected_cash: number; counted_cash: number; expected_upi: number; counted_upi: number; closed_by: string }[]>`
-    select close_date, expected_cash, counted_cash, expected_upi, counted_upi, closed_by from day_closes order by close_date desc limit 14`;
+  const [flows, adj, [prior], [before], [existing], history] = await Promise.all([
+    sql<{ kind: string; mode: string; amount: number }[]>`
+      select kind, mode, sum(amount) amount from v_money where txn_date=${date} group by kind, mode order by kind`,
+    sql<{ v: number }[]>`select coalesce(sum(amount),0) v from cash_adjustments where adj_date=${date}`,
+    sql<{ close_date: string; counted_cash: number }[]>`select close_date, counted_cash from day_closes where close_date < ${date} order by close_date desc limit 1`,
+    sql<{ v: number }[]>`
+      select coalesce((select sum(amount) from v_money where mode='cash' and txn_date < ${date}),0) + coalesce((select sum(amount) from cash_adjustments where adj_date < ${date}),0) v`,
+    sql<{ counted_cash: number; counted_upi: number; note: string | null; closed_by: string }[]>`select counted_cash, counted_upi, note, closed_by from day_closes where close_date=${date}`,
+    sql<{ close_date: string; expected_cash: number; counted_cash: number; expected_upi: number; counted_upi: number; closed_by: string }[]>`
+      select close_date, expected_cash, counted_cash, expected_upi, counted_upi, closed_by from day_closes order by close_date desc limit 14`,
+  ]);
 
   const cashDay = flows.filter((f) => f.mode === "cash").reduce((a, f) => a + f.amount, 0) + adj[0].v;
   const upiDay = flows.filter((f) => f.mode === "upi").reduce((a, f) => a + f.amount, 0);
