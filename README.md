@@ -50,6 +50,17 @@ The loader finds the Supabase pooler address itself (no URL editing or encoding 
 The loader checks party balances and item stock against the figures Vyapar itself stored. For the 25 Nov 2026 backup the result is **384 of 384 parties and 68 of 68 items matching, 0 mismatches**. It refuses to run twice.
 The seed folder holds customer data: the converter refuses to write inside this repository, and `seed-data/` is git-ignored.
 
+### 3a. Updating from a newer Vyapar backup
+
+While Vyapar and the ERP run side by side, bring the ERP up to date without touching anything made in the ERP:
+
+```bash
+python3 -I scripts/vyapar_delta.py OLD.vyb NEW.vyb ~/ss-delta      # OLD = the backup loaded last time
+DB_PASSWORD='your database password' node scripts/apply_delta.mjs ~/ss-delta --ref PROJECT_REF --region ap-northeast-2
+```
+
+New Vyapar entries are added, entries edited in Vyapar are updated, entries deleted in Vyapar are marked cancelled (never erased), and new or changed party rates are applied. Everything made in the ERP is left alone. The result is checked against the party balances and item stock Vyapar stored in the NEW backup (ignoring ERP-made entries); if anything differs, the whole update is undone. Safe to run twice. Next time, use this NEW backup as OLD.
+
 ### 3b. First login
 
 In Supabase, Authentication, Users, **Add user** with the email you put in `OWNER_EMAIL` (tick auto-confirm). In Authentication, Sign In / Providers, **turn off "Allow new users to sign up"**. The first sign-in with `OWNER_EMAIL` becomes the owner; everyone else is added from Settings.
