@@ -4,8 +4,8 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" }, // nobody can embed the app in another site
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  // The printer pages need USB and Bluetooth; everything else a shop app never uses is off.
-  { key: "Permissions-Policy", value: "usb=(self), bluetooth=(self), camera=(), microphone=(), geolocation=(), payment=()" },
+  // The printer pages need USB; everything else a shop app never uses is off.
+  { key: "Permissions-Policy", value: "usb=(self), camera=(), microphone=(), geolocation=(), payment=()" },
 ];
 
 const nextConfig: NextConfig = {

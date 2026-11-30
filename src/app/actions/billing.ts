@@ -37,7 +37,11 @@ export async function saveBill(input: BillInput): Promise<Result> {
         await tx`delete from txn_lines where txn_id=${txnId}`;
         await tx`delete from txn_payments where txn_id=${txnId}`;
       } else {
-        const [{ n }] = await tx<{ n: string }[]>`select next_doc_number(${input.kind}::txn_kind) n`;
+        // Estimates are numbered per month (2611-0001); everything else keeps its running number.
+        const period = input.date.slice(2, 4) + input.date.slice(5, 7);
+        const [{ n }] = input.kind === "sale"
+          ? await tx<{ n: string }[]>`select next_period_number('sale'::txn_kind, ${period}) n`
+          : await tx<{ n: string }[]>`select next_doc_number(${input.kind}::txn_kind) n`;
         const [row] = await tx<{ id: number }[]>`
           insert into transactions (kind, number, txn_date, party_id, total, paid, balance, extra_charge, extra_name, round_off, note, status, created_by)
           values (${input.kind}::txn_kind, ${n}, ${input.date}, ${input.partyId}, ${total}, ${paid}, ${balance}, ${extra},

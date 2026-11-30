@@ -3,6 +3,7 @@ import type { ItemOpt, PartyOpt } from "@/components/BillForm";
 import type { BillKind, ReceiptData, ShopInfo } from "./billing";
 import { BILL_TITLES } from "./billing";
 import { getShop } from "./shop";
+import { todayIST } from "./format";
 
 export async function loadShop(): Promise<ShopInfo> {
   return getShop();
@@ -12,6 +13,8 @@ export async function loadShop(): Promise<ShopInfo> {
 export async function loadBillFormData(kind: "sale" | "purchase" | "purchase_order") {
   const col = kind === "sale" ? sql`sale_rate` : sql`purchase_rate`;
   const lastKind = kind === "sale" ? "sale" : "purchase";
+  const ist = todayIST();
+  const period = ist.slice(2, 4) + ist.slice(5, 7);
   // One round trip, not six: everything the form needs is fetched side by side.
   const [items, parties, explicit, last, counter, shop] = await Promise.all([
     sql<ItemOpt[]>`
@@ -28,7 +31,10 @@ export async function loadBillFormData(kind: "sale" | "purchase" | "purchase_ord
       from txn_lines l join transactions t on t.id=l.txn_id
       where t.kind=${lastKind}::txn_kind and t.status<>'cancelled' and t.party_id is not null and l.rate>0
       order by t.party_id, l.item_id, t.txn_date desc, t.id desc`,
-    sql<{ n: string }[]>`select coalesce(prefix,'') || next_no::text n from doc_counters where kind=${kind}::txn_kind`,
+    kind === "sale"
+      ? sql<{ n: string }[]>`
+          select ${period} || '-' || lpad(coalesce((select next_no from doc_sequences where kind='sale' and period=${period}), 1)::text, 4, '0') n`
+      : sql<{ n: string }[]>`select coalesce(prefix,'') || next_no::text n from doc_counters where kind=${kind}::txn_kind`,
     getShop(),
   ]);
   // Purchase prices are owner-only: never send them to the browser on a sale screen.
