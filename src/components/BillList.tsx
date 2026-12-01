@@ -4,10 +4,16 @@ import { saleStatus } from "@/lib/billing";
 import { dmy, inr, monthStart, todayIST } from "@/lib/format";
 import { Card, Chip, Empty, Field, inputCls, LinkBtn, PageHeader, Table, td, th, Btn } from "./ui";
 import Pager from "./Pager";
+import { QuickLink } from "./QuickView";
 
 type SP = { from?: string; to?: string; q?: string; status?: string; tab?: string; p?: string };
 type Row = { id: number; number: string | null; txn_date: string; party: string | null; total: number; paid: number; balance: number; due: number; status: string; kind: string; lines: string | null };
 const PAGE = 50;
+
+const bSum = (r: Row) => {
+  const st = r.status === "cancelled" ? { label: "Cancelled", tone: "due" as const } : saleStatus(r.kind === "sale" ? r.due : r.balance, r.paid, r.balance);
+  return { title: `${r.kind === "sale" ? "Estimate" : r.kind === "purchase" ? "Purchase" : "Bill"} ${r.number ?? r.id}`, sub: `${r.party ?? "Cash sale"} · ${dmy(r.txn_date)}`, amount: inr(r.total), amountTone: (st.tone === "due" ? "due" : st.tone === "warn" ? "warn" : "") as "due" | "warn" | "", chip: st.label };
+};
 
 function StatusChip({ r }: { r: Row }) {
   if (r.status === "cancelled") return <Chip tone="due">Cancelled</Chip>;
@@ -30,16 +36,17 @@ export default async function BillList({ title, kinds, base, newHref, sp, tabs }
       ${q ? sql`and (p.name ilike ${"%" + q + "%"} or t.number ilike ${"%" + q + "%"})` : sql``}
       ${status === "due" ? sql`and coalesce(d.due,0) > 0.5 and t.status<>'cancelled'` : status === "cancelled" ? sql`and t.status='cancelled'` : sql`and t.status<>'cancelled'`}`;
 
-  const [rows, [sum]] = await Promise.all([
-    sql<Row[]>`
-      select t.id, t.number, t.txn_date, p.name party, t.total, t.paid, t.balance, coalesce(d.due,0) due, t.status, t.kind::text kind,
-        (select string_agg(i.name, ', ' order by l.position) from txn_lines l join items i on i.id=l.item_id where l.txn_id=t.id) lines
-      from transactions t left join parties p on p.id=t.party_id left join v_invoice_due d on d.txn_id=t.id
-      where ${where} order by t.txn_date desc, t.id desc limit ${PAGE} offset ${(page - 1) * PAGE}`,
-    sql<{ n: number; total: number; due: number }[]>`
-      select count(*)::int n, coalesce(sum(t.total),0) total, coalesce(sum(d.due),0) due
-      from transactions t left join parties p on p.id=t.party_id left join v_invoice_due d on d.txn_id=t.id where ${where}`,
-  ]);
+  // Rows and totals in ONE database trip. Each row works out its own unpaid amount only for the 50 shown;
+  // the page total still looks at everything that matches the filters.
+  const [{ rows, sum }] = await sql<{ rows: Row[]; sum: { n: number; total: number; due: number } }[]>`
+    select coalesce((select json_agg(x order by x.txn_date desc, x.id desc) from (
+        select t.id, t.number, t.txn_date, p.name party, t.total, t.paid, t.balance, coalesce(d.due,0) due, t.status, t.kind::text kind,
+          (select string_agg(i.name, ', ' order by l.position) from txn_lines l join items i on i.id=l.item_id where l.txn_id=t.id) lines
+        from transactions t left join parties p on p.id=t.party_id
+          left join lateral (select v.due from v_invoice_due v where v.party_id=t.party_id and v.txn_id=t.id) d on true
+        where ${where} order by t.txn_date desc, t.id desc limit ${PAGE} offset ${(page - 1) * PAGE}) x), '[]'::json) rows,
+      (select json_build_object('n', count(*), 'total', coalesce(sum(t.total),0), 'due', coalesce(sum(d.due),0))
+        from transactions t left join parties p on p.id=t.party_id left join v_invoice_due d on d.txn_id=t.id where ${where}) sum`;
   const pages = Math.max(1, Math.ceil(sum.n / PAGE));
   const keep = { from, to, q, status, tab: tab?.id };
 
@@ -75,13 +82,13 @@ export default async function BillList({ title, kinds, base, newHref, sp, tabs }
           {/* Phone: cards */}
           <div className="flex flex-col gap-2.5 md:hidden">
             {rows.map((r) => (
-              <Link key={r.id} href={`${base}/${r.id}`} className="block rounded-[14px] border border-line bg-white p-4 text-ink no-underline">
+              <QuickLink key={r.id} kind="bill" id={r.id} href={`${base}/${r.id}`} summary={bSum(r)} className="block rounded-[14px] border border-line bg-white p-4 text-ink no-underline">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0"><div className="truncate text-[16px] font-semibold">{r.party ?? "Cash sale"}</div><div className="text-[13px] text-muted">{r.number} · {dmy(r.txn_date)}</div></div>
                   <div className="text-right"><div className="tnum text-[17px] font-bold">{inr(r.total)}</div><StatusChip r={r} /></div>
                 </div>
                 {r.lines ? <div className="mt-1.5 truncate text-[13px] text-muted">{r.lines}</div> : null}
-              </Link>
+              </QuickLink>
             ))}
           </div>
           {/* Tablet and desktop: table */}
@@ -91,10 +98,10 @@ export default async function BillList({ title, kinds, base, newHref, sp, tabs }
               <tbody>
                 {rows.map((r) => (
                   <tr key={r.id} className="hover:bg-[#FAF8F4]">
-                    <td className={`${td} tnum text-muted`}><Link href={`${base}/${r.id}`} className="no-underline">{r.number ?? r.id}</Link></td>
+                    <td className={`${td} tnum text-muted`}><QuickLink kind="bill" id={r.id} href={`${base}/${r.id}`} summary={bSum(r)} className="no-underline">{r.number ?? r.id}</QuickLink></td>
                     <td className={`${td} whitespace-nowrap`}>{dmy(r.txn_date)}</td>
                     <td className={`${td} max-w-[360px]`}>
-                      <Link href={`${base}/${r.id}`} className="font-semibold text-ink no-underline">{r.party ?? "Cash sale"}</Link>
+                      <QuickLink kind="bill" id={r.id} href={`${base}/${r.id}`} summary={bSum(r)} className="font-semibold text-ink no-underline">{r.party ?? "Cash sale"}</QuickLink>
                       <div className="truncate text-[13px] text-muted">{r.lines}</div>
                     </td>
                     <td className={`${td} tnum text-right font-semibold`}>{inr(r.total)}</td>

@@ -4,6 +4,7 @@ import { requireSession } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { dmy, inr, KIND_LABEL } from "@/lib/format";
 import { remindText, waLink } from "@/lib/whatsapp";
+import { getShop } from "@/lib/shop";
 import ReminderLink from "@/components/ReminderLink";
 import { Card, CardTitle, Chip, LinkBtn, Notice, Table, td, th } from "@/components/ui";
 
@@ -14,15 +15,24 @@ export default async function PartyPage({ params, searchParams }: { params: Prom
   const { id } = await params;
   const sp = await searchParams;
   const pid = Number(id);
-  const [p] = await sql<{ id: number; name: string; phone: string | null; address: string | null; credit_limit: number | null; note: string | null }[]>`
-    select id, name, nullif(phone,'') phone, address, credit_limit, note from parties where id=${pid}`;
+  type P = { id: number; name: string; phone: string | null; address: string | null; credit_limit: number | null; note: string | null };
+  // One database trip for the party, the balance and the statement (the newest 300 entries show here).
+  const [[row], shop] = await Promise.all([
+    sql<{ p: P | null; balance: number; n: number; ledger: (L & { run: number })[] }[]>`
+      select (select row_to_json(x) from (select id, name, nullif(phone,'') phone, address, credit_limit, note from parties where id=${pid}) x) p,
+        (select coalesce(sum(effect),0) from v_ledger where party_id=${pid}) balance,
+        (select count(*) from v_ledger where party_id=${pid}) n,
+        coalesce((select json_agg(r order by r.txn_date desc, r.txn_id desc) from (
+          select txn_id, txn_date, kind::text kind, number, note, effect,
+            round(sum(effect) over (order by txn_date, txn_id), 2) run
+          from v_ledger where party_id=${pid} order by txn_date desc, txn_id desc limit 300) r), '[]'::json) ledger`,
+    getShop(),
+  ]);
+  const p = row.p;
   if (!p) notFound();
-  const ledger = await sql<L[]>`select txn_id, txn_date, kind::text kind, number, note, effect from v_ledger where party_id=${pid} order by txn_date, txn_id`;
-  let run = 0;
-  const rows = ledger.map((l) => ({ ...l, run: (run = Math.round((run + l.effect) * 100) / 100) }));
-  const balance = run;
-  const [shop] = await sql<{ value: { name: string } }[]>`select value from app_settings where key='shop'`;
-  const wa = p.phone && balance > 0.5 ? waLink(p.phone, remindText(shop?.value.name ?? "S.S Tradings", p.name, balance)) : null;
+  const rows = row.ledger;
+  const balance = Math.round(row.balance * 100) / 100;
+  const wa = p.phone && balance > 0.5 ? waLink(p.phone, remindText(shop.name ?? "S.S Tradings", p.name, balance)) : null;
   const href = (r: L) => (r.kind === "sale" ? `/sales/${r.txn_id}` : r.kind === "purchase" && s.role === "owner" ? `/purchases/${r.txn_id}` : null);
 
   return (
@@ -51,11 +61,11 @@ export default async function PartyPage({ params, searchParams }: { params: Prom
         {wa ? <div className="flex min-w-[240px] flex-[1_1_240px] flex-col justify-center gap-2 rounded-[14px] border border-line bg-white p-5"><div className="text-[13px] text-muted">Ask for payment politely</div><div><ReminderLink href={wa} partyId={pid} amount={balance} /></div></div> : null}
       </div>
       <Card pad={false}>
-        <div className="p-5 pb-2"><CardTitle right={<span className="text-[13px] text-muted">{rows.length} entries</span>}>Account statement</CardTitle></div>
+        <div className="p-5 pb-2"><CardTitle right={<span className="text-[13px] text-muted">{row.n > rows.length ? `Latest ${rows.length} of ${row.n} entries` : `${rows.length} entries`}</span>}>Account statement</CardTitle></div>
         <Table min={620}>
           <thead><tr><th className={th}>Date</th><th className={th}>Entry</th><th className={`${th} text-right`}>Owes more</th><th className={`${th} text-right`}>Paid or credited</th><th className={`${th} text-right`}>Balance</th></tr></thead>
           <tbody>
-            {[...rows].reverse().map((r) => (
+            {rows.map((r) => (
               <tr key={r.txn_id}>
                 <td className={`${td} whitespace-nowrap`}>{dmy(r.txn_date)}</td>
                 <td className={td}>{href(r) ? <Link href={href(r)!} className="font-medium no-underline">{KIND_LABEL[r.kind]} {r.number}</Link> : <span className="font-medium">{KIND_LABEL[r.kind]} {r.number}</span>}{r.note ? <div className="text-[13px] text-muted">{r.note}</div> : null}</td>

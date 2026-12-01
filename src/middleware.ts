@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
+import { PUBLIC_JWKS } from "@/lib/jwks";
 
 type CookieToSet = { name: string; value: string; options: CookieOptions };
 
@@ -21,7 +22,7 @@ export async function middleware(req: NextRequest) {
     },
   });
   // getClaims checks the signed token locally and refreshes it when it has expired: no network call per page.
-  const { data } = await supabase.auth.getClaims();
+  const { data } = await supabase.auth.getClaims(undefined, { jwks: PUBLIC_JWKS });
   if (!data?.claims && path !== "/login") return NextResponse.redirect(new URL("/login", req.url));
   return res;
 }

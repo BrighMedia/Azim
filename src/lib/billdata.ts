@@ -78,3 +78,34 @@ export async function loadReceipt(t: TxnRow): Promise<ReceiptData> {
     total: t.total, paid: t.paid, mode: (t.mode ?? "").toUpperCase(), balance: t.balance, prevBalance: prev,
   };
 }
+
+type BillRow = Omit<TxnRow, "mode" | "due"> & { mode: string | null; due: number; lines: { name: string; qty: number; unit: string; rate: number; amount: number }[]; party_balance: number | null; effect: number | null };
+
+/** One bill, its lines, its payment mode and the party's balance in a single database round trip. */
+export async function loadBill(id: number): Promise<{ t: TxnRow; r: ReceiptData } | null> {
+  const [[b], shop] = await Promise.all([
+    sql<BillRow[]>`
+      select t.id, t.kind::text kind, t.number, t.txn_date, t.party_id, p.name party, nullif(p.phone,'') phone, t.total, t.paid, t.balance,
+        t.extra_charge, t.extra_name, t.round_off, t.note, t.status, t.created_by,
+        (select string_agg(mode, '+') from txn_payments where txn_id=t.id) mode,
+        coalesce((select d.due from v_invoice_due d where d.party_id=t.party_id and d.txn_id=t.id), 0) due,
+        coalesce((select json_agg(json_build_object('name', i.name, 'qty', l.qty, 'unit', coalesce(l.unit, i.unit), 'rate', l.rate, 'amount', l.amount) order by l.position, l.id)
+                  from txn_lines l join items i on i.id=l.item_id where l.txn_id=t.id), '[]'::json) lines,
+        (select balance from v_party_balance where party_id=t.party_id) party_balance,
+        (select effect from v_ledger where txn_id=t.id) effect
+      from transactions t left join parties p on p.id=t.party_id where t.id=${id}`,
+    getShop(),
+  ]);
+  if (!b) return null;
+  const { lines, party_balance, effect, ...rest } = b;
+  const t = rest as TxnRow;
+  const prev = t.party_id ? Math.round(((party_balance ?? 0) - (effect ?? 0)) * 100) / 100 : null;
+  const extra = Number(t.extra_charge);
+  const r: ReceiptData = {
+    shop, title: BILL_TITLES[t.kind] ?? t.kind, number: t.number ?? String(t.id), date: t.txn_date,
+    partyName: t.party ?? "Cash sale", lines,
+    subtotal: Math.round((t.total - extra - t.round_off) * 100) / 100, extraCharge: extra, extraName: t.extra_name ?? "", roundOff: t.round_off,
+    total: t.total, paid: t.paid, mode: (t.mode ?? "").toUpperCase(), balance: t.balance, prevBalance: prev,
+  };
+  return { t, r };
+}

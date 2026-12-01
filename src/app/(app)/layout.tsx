@@ -4,6 +4,9 @@ import { getShop } from "@/lib/shop";
 import { menuFor } from "@/lib/menu";
 import Nav from "@/components/Nav";
 import TabBar from "@/components/TabBar";
+import NavProgress from "@/components/NavProgress";
+import { QuickViewProvider } from "@/components/QuickView";
+import { Suspense } from "react";
 import { signOut } from "@/app/actions/auth";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +17,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const items = menuFor(owner);
 
   return (
+    <QuickViewProvider>
     <div className="min-h-screen md:flex">
+      <Suspense fallback={null}><NavProgress /></Suspense>
       {/* Tablet and desktop: sidebar (icons only on tablet) */}
       <aside className="no-print hidden shrink-0 flex-col gap-1 bg-side px-2.5 py-5 text-side-text md:sticky md:top-0 md:flex md:h-screen md:w-[72px] lg:w-[248px] lg:px-3.5">
         <Link href="/" className="flex items-center gap-3 px-1 pb-4 pt-1 no-underline max-lg:justify-center lg:px-2.5">
@@ -49,5 +54,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </div>
       <TabBar />
     </div>
+    </QuickViewProvider>
   );
 }

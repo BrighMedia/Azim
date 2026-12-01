@@ -4,15 +4,15 @@ import { Receipt80 } from "./ReceiptView";
 import PrintActions from "./PrintActions";
 import CancelButton from "./CancelButton";
 import { Card, CardTitle, Chip, LinkBtn, Notice, Table, td, th } from "./ui";
-import { loadReceipt, loadTxn } from "@/lib/billdata";
+import { loadBill } from "@/lib/billdata";
 import type { Session } from "@/lib/auth";
 import { dmy, inr, inr2, KIND_LABEL, num } from "@/lib/format";
 import { saleStatus } from "@/lib/billing";
 
 export default async function BillDetail({ id, kinds, base, session, print }: { id: number; kinds: string[]; base: string; session: Session; print: boolean }) {
-  const t = await loadTxn(id);
-  if (!t || !kinds.includes(t.kind)) notFound();
-  const r = await loadReceipt(t);
+  const bill = await loadBill(id);
+  if (!bill || !kinds.includes(bill.t.kind)) notFound();
+  const { t, r } = bill;
   const cancelled = t.status === "cancelled";
   const phone = t.phone ? `91${t.phone.replace(/\D/g, "").slice(-10)}` : null;
   const text = `${r.shop.name}\n${r.title} ${r.number}, ${dmy(r.date)}\nTotal ${inr(t.total)}${t.paid ? `, received ${inr(t.paid)}` : ""}${t.balance > 0 ? `, balance ${inr(t.balance)}` : ""}\n${r.shop.footer ?? "Thank you."}`;

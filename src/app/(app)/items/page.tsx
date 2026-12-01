@@ -2,9 +2,12 @@ import Link from "next/link";
 import { requireSession } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { inr, num } from "@/lib/format";
+import { QuickLink } from "@/components/QuickView";
 import { Btn, Card, Chip, Empty, inputCls, LinkBtn, PageHeader, Table, td, th } from "@/components/ui";
 
 type Row = { id: number; name: string; unit: string; sale_price: number; purchase_price: number; min_stock: number; stock: number; item_type: string };
+
+const iSum = (r: Row) => ({ title: r.name, sub: `Sale ${inr(r.sale_price)} per ${r.unit}`, amount: r.item_type === "service" ? "" : `${num(r.stock)} ${r.unit}`, amountTone: (r.stock < 0 ? "due" : "") as "due" | "" });
 
 export default async function Items({ searchParams }: { searchParams: Promise<{ q?: string; filter?: string }> }) {
   const s = await requireSession();
@@ -37,10 +40,10 @@ export default async function Items({ searchParams }: { searchParams: Promise<{ 
         <>
           <div className="flex flex-col gap-2.5 md:hidden">
             {rows.map((r) => (
-              <Link key={r.id} href={`/items/${r.id}`} className="flex min-h-16 items-center justify-between gap-3 rounded-[14px] border border-line bg-white px-4 py-3 text-ink no-underline">
+              <QuickLink key={r.id} kind="item" id={r.id} href={`/items/${r.id}`} summary={iSum(r)} className="flex min-h-16 items-center justify-between gap-3 rounded-[14px] border border-line bg-white px-4 py-3 text-ink no-underline">
                 <div className="min-w-0"><div className="truncate text-[16px] font-semibold">{r.name}</div><div className="text-[13px] text-muted">Sale {inr(r.sale_price)} per {r.unit}</div></div>
                 <div className={`tnum shrink-0 text-right text-[16px] font-bold ${r.stock < 0 ? "text-danger" : ""}`}>{r.item_type === "service" ? "" : `${num(r.stock)} ${r.unit}`}</div>
-              </Link>
+              </QuickLink>
             ))}
           </div>
           <Card pad={false} className="hidden md:block">
@@ -48,7 +51,7 @@ export default async function Items({ searchParams }: { searchParams: Promise<{ 
               <thead><tr><th className={th}>Item</th><th className={`${th} text-right`}>Stock</th><th className={`${th} text-right`}>Sale rate</th>{s.role === "owner" ? <th className={`${th} text-right`}>Purchase rate</th> : null}</tr></thead>
               <tbody>{rows.map((r) => (
                 <tr key={r.id} className="hover:bg-[#FAF8F4]">
-                  <td className={td}><Link href={`/items/${r.id}`} className="font-semibold text-ink no-underline">{r.name}</Link>{r.item_type === "service" ? <span className="ml-2"><Chip>Service</Chip></span> : null}</td>
+                  <td className={td}><QuickLink kind="item" id={r.id} href={`/items/${r.id}`} summary={iSum(r)} className="font-semibold text-ink no-underline">{r.name}</QuickLink>{r.item_type === "service" ? <span className="ml-2"><Chip>Service</Chip></span> : null}</td>
                   <td className={`${td} tnum text-right font-semibold ${r.stock < 0 ? "text-danger" : ""}`}>{r.item_type === "service" ? "" : `${num(r.stock)} ${r.unit}`}</td>
                   <td className={`${td} tnum text-right`}>{inr(r.sale_price)}</td>
                   {s.role === "owner" ? <td className={`${td} tnum text-right`}>{inr(r.purchase_price)}</td> : null}

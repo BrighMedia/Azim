@@ -13,10 +13,14 @@ export default async function ItemPage({ params, searchParams }: { params: Promi
   const s = await requireSession();
   const { id } = await params;
   const sp = await searchParams;
-  const [i] = await sql<{ id: number; name: string; unit: string; sale_price: number; purchase_price: number; stock: number; min_stock: number }[]>`
-    select i.id, i.name, i.unit, i.sale_price, i.purchase_price, i.min_stock, s.stock from items i join v_item_stock s on s.item_id=i.id where i.id=${Number(id)}`;
+  type I = { id: number; name: string; unit: string; sale_price: number; purchase_price: number; stock: number; min_stock: number };
+  // One database trip for the item and its history.
+  const [row] = await sql<{ i: I | null; moves: M[] }[]>`
+    select (select row_to_json(x) from (select i.id, i.name, i.unit, i.sale_price, i.purchase_price, i.min_stock, s.stock from items i join v_item_stock s on s.item_id=i.id where i.id=${Number(id)}) x) i,
+      coalesce((select json_agg(m) from (select mdate, qty, source, txn_id, ref from v_stock_movements where item_id=${Number(id)} order by mdate desc, txn_id desc nulls last, adj_id desc nulls last limit 200) m), '[]'::json) moves`;
+  const i = row.i;
   if (!i) notFound();
-  const moves = await sql<M[]>`select mdate, qty, source, txn_id, ref from v_stock_movements where item_id=${i.id} order by mdate desc, txn_id desc nulls last, adj_id desc nulls last limit 200`;
+  const moves = row.moves;
   return (
     <div className="flex flex-col gap-5">
       {sp.saved ? <Notice tone="ok">Stock updated.</Notice> : null}

@@ -29,3 +29,7 @@ input, select, textarea, button { font: inherit; }
   .no-print { display: none !important; }
   html, body { background: #fff !important; }
 }
+
+/* Tap feedback bar (NavProgress) */
+@keyframes navbar { 0% { transform: translateX(-100%); } 70% { transform: translateX(-20%); } 100% { transform: translateX(-6%); } }
+.navbar { animation: navbar 2.5s cubic-bezier(0.1, 0.7, 0.2, 1) forwards; }

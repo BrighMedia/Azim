@@ -85,6 +85,8 @@ In n8n: Schedule trigger, HTTP Request `GET https://YOUR-DOMAIN/api/daily-report
 
 ## Speed
 
+Every page makes **one** database trip (the home page used to make eighteen), connections are kept for five minutes, the login is checked with the public key built into the app, and a tap shows a progress bar at once. Estimates, parties and items open in a pop-up from the list, and printing uses the data already on screen. The one thing code cannot change is distance: Netlify's free plan runs the server in the US while the database is in Seoul, so each trip costs about a fifth of a second. Run the app in Seoul (Vercel `icn1`, see `vercel.json`) to remove that.
+
 Login is checked from the signed token with no network call, shop and staff lookups are cached for a minute, pages run their queries side by side, and `netlify/functions/keepwarm.mjs` pings `/api/ping` every 5 minutes so the server is awake when someone opens the app (a cold start took about 3 seconds). Fonts are bundled, not fetched from Google.
 
 ## How Vyapar's data was mapped

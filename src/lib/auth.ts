@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createServerClient } from "@supabase/ssr";
 import { sql } from "./db";
+import { PUBLIC_JWKS } from "./jwks";
 
 export type Session = { id: string; name: string; email: string; role: "owner" | "billing" };
 
@@ -20,7 +21,7 @@ const readClaims = cache(async (): Promise<Claims | null> => {
   const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
     cookies: { getAll: () => jar.getAll(), setAll: () => {} },
   });
-  const { data } = await supabase.auth.getClaims();
+  const { data } = await supabase.auth.getClaims(undefined, { jwks: PUBLIC_JWKS });
   return (data?.claims as Claims | undefined) ?? null;
 });
 

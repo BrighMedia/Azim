@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { requireSession } from "@/lib/auth";
-import { loadReceipt, loadTxn } from "@/lib/billdata";
+import { loadBill } from "@/lib/billdata";
 import { InvoiceA4, Receipt80 } from "@/components/ReceiptView";
 import AutoPrint from "@/components/AutoPrint";
 
@@ -10,10 +10,10 @@ export default async function PrintPage({ params, searchParams }: { params: Prom
   const session = await requireSession();
   const { id } = await params;
   const sp = await searchParams;
-  const t = await loadTxn(Number(id));
-  if (!t) notFound();
+  const bill = await loadBill(Number(id));
+  if (!bill) notFound();
+  const { t, r } = bill;
   if (session.role !== "owner" && !["sale", "sale_return"].includes(t.kind)) notFound();
-  const r = await loadReceipt(t);
   const fmt = sp.fmt === "a4" ? "a4" : sp.fmt === "58" ? "58" : "80";
   return (
     <>

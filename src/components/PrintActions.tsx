@@ -3,9 +3,10 @@ import { useEffect, useRef, useState } from "react";
 import { Btn, Icon } from "./ui";
 import type { ReceiptData } from "@/lib/billing";
 import { buildReceipt } from "@/lib/escpos";
-import { browserPrint, btSend, loadPrinter, usbSend, usbSupported, btSupported } from "@/lib/printer";
+import { btSend, loadPrinter, usbSend, usbSupported, btSupported } from "@/lib/printer";
+import { printNow } from "@/lib/printdoc";
 
-export default function PrintActions({ id, receipt, auto }: { id: number; receipt: ReceiptData; auto?: boolean }) {
+export default function PrintActions({ receipt, auto }: { id?: number; receipt: ReceiptData; auto?: boolean }) {
   const [msg, setMsg] = useState("");
   const done = useRef(false);
 
@@ -20,7 +21,8 @@ export default function PrintActions({ id, receipt, auto }: { id: number; receip
         setMsg(`${e instanceof Error ? e.message : "Printer error."} Opening the print dialog instead.`);
       }
     }
-    browserPrint(`/print/${id}?fmt=${paper}&auto=1`);
+    // Prints from the data already on screen, so the dialog opens at once.
+    printNow(receipt, paper);
   }
 
   useEffect(() => {

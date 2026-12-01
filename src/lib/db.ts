@@ -9,8 +9,12 @@ export const sql: postgres.Sql =
   (g.__sql = postgres(process.env.DATABASE_URL ?? "postgres://postgres@127.0.0.1:5433/sstrading", {
     max: 8, // pages run their queries side by side, so the pool needs room
     prepare: false, // required for the Supabase transaction pooler
-    idle_timeout: 20,
-    connect_timeout: 10,
+    // Opening a connection to the database costs about a second (secure handshake across the world), so keep
+    // connections for 5 minutes instead of 20 seconds. The keep-warm ping runs every 4 minutes.
+    idle_timeout: 300,
+    max_lifetime: 1800,
+    connect_timeout: 15,
+    keep_alive: 30,
     types: {
       numeric: { to: 1700, from: [1700], serialize: (x: unknown) => String(x), parse: (x: string) => Number(x) },
       bigint: { to: 20, from: [20], serialize: (x: unknown) => String(x), parse: (x: string) => Number(x) },

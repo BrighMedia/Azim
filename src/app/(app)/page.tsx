@@ -5,6 +5,7 @@ import { dmy, dmyShort, inr, num, todayIST, weekday } from "@/lib/format";
 import { saleStatus } from "@/lib/billing";
 import { hideAlert, showAllAlerts } from "@/app/actions/alerts";
 import { Card, CardTitle, Chip, Icon, LinkBtn, Notice } from "@/components/ui";
+import { QuickLink } from "@/components/QuickView";
 
 export default async function Dashboard({ searchParams }: { searchParams: Promise<{ date?: string; denied?: string }> }) {
   const s = await requireSession();
@@ -133,22 +134,22 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           {d.recent.map((r) => {
             const status = saleStatus(r.due, r.paid, r.balance);
             return (
-              <Link key={r.id} href={`/sales/${r.id}`} className="flex min-h-14 items-center gap-3 border-t border-[#F2EFE8] py-2 text-ink no-underline">
+              <QuickLink key={r.id} kind="bill" id={r.id} href={`/sales/${r.id}`} summary={{ title: `Estimate ${r.number}`, sub: `${r.party ?? "Cash sale"} · ${dmy(r.txn_date)}`, amount: inr(r.total), amountTone: status.tone === "due" ? "due" : status.tone === "warn" ? "warn" : "", chip: status.label }} className="flex min-h-14 items-center gap-3 border-t border-[#F2EFE8] py-2 text-ink no-underline">
                 <span className="tnum w-12 text-muted">{r.number}</span>
                 <span className="min-w-0 flex-1 truncate font-semibold">{r.party ?? "Cash sale"}</span>
                 <span className="tnum font-semibold">{inr(r.total)}</span>
                 <Chip tone={status.tone}>{status.label}</Chip>
-              </Link>
+              </QuickLink>
             );
           })}
         </Card>
         <Card>
           <CardTitle right={<Link href="/parties?tab=collect" className="text-[13px] font-semibold">All {d.owe.collect_n}</Link>}>Who owes you</CardTitle>
           {d.debtors.map((p) => (
-            <Link key={p.id} href={`/parties/${p.id}`} className="block min-h-14 border-t border-[#F2EFE8] py-2 text-ink no-underline">
+            <QuickLink key={p.id} kind="party" id={p.id} href={`/parties/${p.id}`} summary={{ title: p.name, sub: p.phone ?? "No phone number", amount: inr(p.balance), amountTone: "due" }} className="block min-h-14 border-t border-[#F2EFE8] py-2 text-ink no-underline">
               <div className="flex justify-between gap-2"><span className="truncate font-medium">{p.name}</span><span className="tnum font-semibold text-danger">{inr(p.balance)}</span></div>
               <div className="mt-1.5 h-1.5 rounded-full bg-[#EEEBE3]"><div className="h-1.5 rounded-full bg-[#C0392B]" style={{ width: `${(p.balance / d.debtors[0].balance) * 100}%` }} /></div>
-            </Link>
+            </QuickLink>
           ))}
         </Card>
       </section>
