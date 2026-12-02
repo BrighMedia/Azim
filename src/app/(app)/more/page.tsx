@@ -24,7 +24,7 @@ export default async function More() {
             </div>
           </section>
         ))}
-        <form action={signOut}><button className="min-h-12 w-full cursor-pointer rounded-xl border border-[#D4CEC0] bg-white font-semibold">Sign out</button></form>
+        <form action={signOut}><button className="min-h-12 w-full cursor-pointer rounded-xl border border-[#D8DEE8] bg-white font-semibold">Sign out</button></form>
       </div>
     </div>
   );

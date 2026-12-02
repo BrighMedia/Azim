@@ -2,21 +2,28 @@
 
 @theme {
   --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --color-bg: #F6F4EF;
-  --color-line: #E6E2D9;
-  --color-ink: #1B1A17;
-  --color-muted: #6B675E;
-  --color-brand: #1F5D3A;
-  --color-brand-dark: #14412A;
-  --color-brand-soft: #E4EFE7;
-  --color-side: #14281D;
-  --color-side-active: #25432F;
-  --color-side-text: #CFE0D5;
-  --color-warn-bg: #FBF1DD;
-  --color-warn-line: #EBCB8E;
-  --color-warn-ink: #6A4410;
-  --color-danger: #B42318;
-  --color-danger-soft: #FDECEA;
+  --color-bg: #F4F6FA;
+  --color-line: #E6EAF0;
+  --color-ink: #0F172A;
+  --color-muted: #64748B;
+  --color-brand: #1D5FB0;
+  --color-brand-dark: #164C8E;
+  --color-brand-soft: #EAF2FF;
+  --color-side: #1D5FB0;
+  --color-side-active: #3B82F6;
+  --color-side-text: #E3ECF8;
+  --color-ok: #047857;
+  --color-ok-soft: #ECFDF5;
+  --color-money: #059669;
+  --color-buy: #EA580C;
+  --color-buy-soft: #FFF4E8;
+  --color-plum: #7C3AED;
+  --color-plum-soft: #F3EEFF;
+  --color-warn-bg: #FFF7ED;
+  --color-warn-line: #FED7AA;
+  --color-warn-ink: #9A3412;
+  --color-danger: #B91C1C;
+  --color-danger-soft: #FEF2F2;
 }
 
 html, body { background: var(--color-bg); color: var(--color-ink); font-family: var(--font-sans); }
@@ -29,6 +36,16 @@ input, select, textarea, button { font: inherit; }
   .no-print { display: none !important; }
   html, body { background: #fff !important; }
 }
+
+/* Blue banner used on the dashboard and in panels */
+.hero { position: relative; overflow: hidden; background: linear-gradient(135deg, #1E63B5 0%, #174C8A 100%); color: #fff; }
+.hero::before { content: ""; position: absolute; right: -80px; top: -120px; width: 340px; height: 340px; border-radius: 999px; background: rgba(255,255,255,0.06); pointer-events: none; }
+.hero > * { position: relative; }
+.glass { background: rgba(255,255,255,0.11); border: 1px solid rgba(255,255,255,0.2); }
+.sidebar-bg { background: linear-gradient(180deg, #1D5FB0 0%, #164C8E 100%); }
+.card-shadow { box-shadow: 0 1px 2px rgba(16,24,40,0.04); }
+@keyframes panelin { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.panel-in { animation: panelin 160ms ease-out; }
 
 /* Tap feedback bar (NavProgress) */
 @keyframes navbar { 0% { transform: translateX(-100%); } 70% { transform: translateX(-20%); } 100% { transform: translateX(-6%); } }

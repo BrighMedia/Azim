@@ -26,7 +26,7 @@ export default async function ReportTables({ searchParams }: { searchParams: Pro
       <PageHeader title="Tables and Excel" sub={rep.dated ? `${dmy(from)} to ${dmy(to)}` : "As of now"} actions={<LinkBtn href={csv} variant="outline">Download for Excel</LinkBtn>} />
       <div className="mb-4 flex flex-wrap gap-1.5">
         {REPORT_LIST.map(([k, label]) => (
-          <Link key={k} href={`/reports/tables?r=${k}&from=${from}&to=${to}`} className={`inline-flex min-h-10 items-center rounded-full border px-4 text-[13px] font-semibold no-underline ${k === id ? "border-brand bg-brand text-white" : "border-[#D4CEC0] bg-white text-ink"}`}>{label}</Link>
+          <Link key={k} href={`/reports/tables?r=${k}&from=${from}&to=${to}`} className={`inline-flex min-h-10 items-center rounded-full border px-4 text-[13px] font-semibold no-underline ${k === id ? "border-brand bg-brand text-white" : "border-[#D8DEE8] bg-white text-ink"}`}>{label}</Link>
         ))}
       </div>
       {rep.dated ? (

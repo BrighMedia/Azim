@@ -43,7 +43,7 @@ export async function SalesTab({ p }: { p: Period }) {
         {d.lapsed.length ? (
           <div className="flex flex-col">
             {d.lapsed.map((c) => (
-              <Link key={c.id} href={`/parties/${c.id}`} className="flex min-h-12 items-center justify-between gap-3 border-t border-[#F2EFE8] py-2 text-ink no-underline">
+              <Link key={c.id} href={`/parties/${c.id}`} className="flex min-h-12 items-center justify-between gap-3 border-t border-[#F1F4F9] py-2 text-ink no-underline">
                 <span className="min-w-0 truncate font-medium">{c.name}</span>
                 <span className="shrink-0 text-right text-[13px] text-muted">last {dmy(c.last)} · {inr(c.year_total)} this year</span>
               </Link>
@@ -93,7 +93,7 @@ export async function ProfitTab({ p }: { p: Period }) {
             <Row label="Cost of goods sold" value={gross === null ? "?" : `-${inr(d.lines.sales - gross)}`} />
             <Row label="Gross profit" value={gross === null ? "?" : inr(gross)} strong />
             <Row label="Expenses" value={`-${inr(d.expenses)}`} />
-            <div className="mt-1 flex items-baseline justify-between border-t border-[#EEEBE3] pt-2"><span className="font-semibold">Estimated profit</span><span className={`tnum text-[24px] font-bold ${profit !== null && profit < 0 ? "text-danger" : ""}`}>{profit === null ? "?" : inr(profit)}</span></div>
+            <div className="mt-1 flex items-baseline justify-between border-t border-[#EEF2F7] pt-2"><span className="font-semibold">Estimated profit</span><span className={`tnum text-[24px] font-bold ${profit !== null && profit < 0 ? "text-danger" : ""}`}>{profit === null ? "?" : inr(profit)}</span></div>
           </div>
         </Card>
         <Card>
@@ -112,7 +112,7 @@ export async function ProfitTab({ p }: { p: Period }) {
             {d.missing.map((m) => (
               <label key={m.id} className="flex items-center gap-3">
                 <span className="min-w-0 flex-1"><span className="block truncate font-medium">{m.name}</span><span className="text-[12px] text-muted">sold at about {inr(m.avg_rate)} per {m.unit}</span></span>
-                <input name={`c_${m.id}`} inputMode="decimal" placeholder="Cost" aria-label={`Cost of ${m.name}`} className="h-11 w-28 rounded-[10px] border border-[#D4CEC0] bg-white px-3 text-right outline-none focus:border-brand" />
+                <input name={`c_${m.id}`} inputMode="decimal" placeholder="Cost" aria-label={`Cost of ${m.name}`} className="h-11 w-28 rounded-[10px] border border-[#D8DEE8] bg-white px-3 text-right outline-none focus:border-brand" />
               </label>
             ))}
             <div className="pt-1"><Btn type="submit">Save cost prices</Btn></div>
@@ -125,7 +125,7 @@ export async function ProfitTab({ p }: { p: Period }) {
         {d.byItem.map((i) => {
           const m = i.cost === null ? null : i.sales - i.qty * i.cost;
           return (
-            <div key={i.id} className="border-t border-[#F2EFE8] py-2.5">
+            <div key={i.id} className="border-t border-[#F1F4F9] py-2.5">
               <div className="flex justify-between gap-3"><span className="min-w-0 truncate font-semibold">{i.name}</span><span className="tnum shrink-0 font-semibold">{inr(i.sales)}</span></div>
               <div className="mt-0.5 flex justify-between gap-3 text-[13px] text-muted">
                 <span>{num(i.qty)} {i.unit} sold</span>
@@ -159,7 +159,7 @@ export async function ProfitTab({ p }: { p: Period }) {
   );
 }
 function Row({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
-  return <div className={`flex justify-between gap-3 ${strong ? "border-t border-[#EEEBE3] pt-2 font-semibold" : "text-[#4F4B43]"}`}><span>{label}</span><span className="tnum">{value}</span></div>;
+  return <div className={`flex justify-between gap-3 ${strong ? "border-t border-[#EEF2F7] pt-2 font-semibold" : "text-[#475569]"}`}><span>{label}</span><span className="tnum">{value}</span></div>;
 }
 
 /* ================= CASH ================= */
@@ -234,13 +234,13 @@ export async function OwedTab({ p }: { p: Period }) {
           {buckets.map(([label, x]) => (
             <div key={label}>
               <div className="flex justify-between"><span className="font-medium">{label}</span><span className="tnum font-semibold">{inr(x?.amt ?? 0)} <span className="text-[12px] font-normal text-muted">{x ? `· ${x.parties} parties` : ""}</span></span></div>
-              <div className="mt-1 h-2 rounded-full bg-[#EEEBE3]"><div className="h-2 rounded-full" style={{ width: `${((x?.amt ?? 0) / maxB) * 100}%`, background: label.startsWith("Over") ? "#B42318" : label.startsWith("61") ? "#D9744A" : "#D9A441" }} /></div>
+              <div className="mt-1 h-2 rounded-full bg-[#EEF2F7]"><div className="h-2 rounded-full" style={{ width: `${((x?.amt ?? 0) / maxB) * 100}%`, background: label.startsWith("Over") ? "#B42318" : label.startsWith("61") ? "#D9744A" : "#D9A441" }} /></div>
             </div>
           ))}
           {older > 0 ? (
             <div>
               <div className="flex justify-between"><span className="font-medium">Older balances carried from before</span><span className="tnum font-semibold">{inr(older)}</span></div>
-              <div className="mt-1 h-2 rounded-full bg-[#EEEBE3]"><div className="h-2 rounded-full bg-[#7A6F5B]" style={{ width: `${(older / maxB) * 100}%` }} /></div>
+              <div className="mt-1 h-2 rounded-full bg-[#EEF2F7]"><div className="h-2 rounded-full bg-[#7A6F5B]" style={{ width: `${(older / maxB) * 100}%` }} /></div>
             </div>
           ) : null}
         </div>
@@ -249,7 +249,7 @@ export async function OwedTab({ p }: { p: Period }) {
         <Card>
           <CardTitle right={<Link href="/reminders" className="text-[13px] font-semibold">Send reminders</Link>}>Who owes the most</CardTitle>
           {d.top.map((r) => (
-            <Link key={r.id} href={`/parties/${r.id}`} className="flex min-h-14 items-center justify-between gap-3 border-t border-[#F2EFE8] py-2 text-ink no-underline">
+            <Link key={r.id} href={`/parties/${r.id}`} className="flex min-h-14 items-center justify-between gap-3 border-t border-[#F1F4F9] py-2 text-ink no-underline">
               <span className="min-w-0"><span className="block truncate font-semibold">{r.name}</span><span className="text-[12px] text-muted">{r.oldest ? `oldest unpaid ${dmy(r.oldest)}` : "older balance"}</span></span>
               <span className="tnum shrink-0 font-bold text-danger">{inr(r.balance)}</span>
             </Link>
@@ -278,7 +278,7 @@ export async function StockTab({ p }: { p: Period }) {
         {d.movers.map((m) => {
           const left = m.sold30 > 0 && m.stock > 0 ? Math.round(m.stock / (m.sold30 / 30)) : null;
           return (
-            <Link key={m.id} href={`/items/${m.id}`} className="flex min-h-14 items-center justify-between gap-3 border-t border-[#F2EFE8] py-2 text-ink no-underline">
+            <Link key={m.id} href={`/items/${m.id}`} className="flex min-h-14 items-center justify-between gap-3 border-t border-[#F1F4F9] py-2 text-ink no-underline">
               <span className="min-w-0"><span className="block truncate font-semibold">{m.name}</span><span className="text-[12px] text-muted">sold {num(m.sold30)} {m.unit} in 30 days</span></span>
               <span className="shrink-0 text-right"><span className={`tnum block font-semibold ${m.stock < 0 ? "text-danger" : ""}`}>{num(m.stock)} {m.unit}</span>
                 <span className={`text-[12px] ${left !== null && left < 7 ? "font-semibold text-danger" : "text-muted"}`}>{m.stock <= 0 ? "out of stock" : left === null ? "" : `lasts ~${left} days`}</span></span>
@@ -291,7 +291,7 @@ export async function StockTab({ p }: { p: Period }) {
         {d.slow.length ? (
           <div className="flex flex-col">
             {d.slow.map((s) => (
-              <Link key={s.id} href={`/items/${s.id}`} className="flex min-h-12 items-center justify-between gap-3 border-t border-[#F2EFE8] py-2 text-ink no-underline">
+              <Link key={s.id} href={`/items/${s.id}`} className="flex min-h-12 items-center justify-between gap-3 border-t border-[#F1F4F9] py-2 text-ink no-underline">
                 <span className="min-w-0 truncate font-medium">{s.name}</span>
                 <span className="shrink-0 text-right text-[13px] text-muted">{num(s.stock)} {s.unit} · {s.worth ? inr(s.worth) : ""} · {s.last ? `last sold ${dmy(s.last)}` : "never sold"}</span>
               </Link>

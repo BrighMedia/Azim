@@ -4,7 +4,7 @@ import { sql } from "@/lib/db";
 import { requireSession } from "@/lib/auth";
 import { addDays, todayIST } from "@/lib/format";
 
-const KEYS = ["purchase", "negstock", "phones", "expense"];
+const KEYS = ["purchase", "negstock", "phones", "expense", "dues", "costs"];
 
 /** Hide one Home warning for two weeks, or for good (days = 0). Per person, on every device. */
 export async function hideAlert(fd: FormData) {

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { sql } from "@/lib/db";
 import { saleStatus } from "@/lib/billing";
 import { dmy, inr, monthStart, todayIST } from "@/lib/format";
-import { Card, Chip, Empty, Field, inputCls, LinkBtn, PageHeader, Table, td, th, Btn } from "./ui";
+import { Card, Chip, Empty, Field, Icon, inputCls, LinkBtn, PageHeader, Table, td, th, Btn } from "./ui";
 import Pager from "./Pager";
 import { QuickLink } from "./QuickView";
 
@@ -52,11 +52,11 @@ export default async function BillList({ title, kinds, base, newHref, sp, tabs }
 
   return (
     <div>
-      <PageHeader title={title} sub={`${sum.n} from ${dmy(from)} to ${dmy(to)}`} actions={<LinkBtn href={newHref}>{newHref.startsWith("/purchases") ? "Add purchase" : "New"}</LinkBtn>} />
+      <PageHeader title={title} sub={`${sum.n} from ${dmy(from)} to ${dmy(to)}`} actions={<LinkBtn href={newHref}><Icon name="plus" size={16} />{newHref.startsWith("/purchases") ? "Add purchase" : "New sale"}</LinkBtn>} />
       {tabs ? (
-        <div className="mb-4 inline-flex gap-0.5 rounded-xl bg-[#EAE6DC] p-1">
+        <div className="mb-4 inline-flex gap-0.5 rounded-xl bg-[#E9EEF5] p-1">
           {tabs.map((t) => (
-            <Link key={t.id} href={`${base}?tab=${t.id}`} className={`inline-flex min-h-11 items-center rounded-[9px] px-5 no-underline ${t.id === tab?.id ? "bg-white font-semibold text-ink" : "font-medium text-[#4F4B43]"}`}>{t.label}</Link>
+            <Link key={t.id} href={`${base}?tab=${t.id}`} className={`inline-flex min-h-11 items-center rounded-[9px] px-5 no-underline ${t.id === tab?.id ? "bg-white font-semibold text-ink" : "font-medium text-[#475569]"}`}>{t.label}</Link>
           ))}
         </div>
       ) : null}
@@ -71,9 +71,9 @@ export default async function BillList({ title, kinds, base, newHref, sp, tabs }
           </Field>
           <Btn type="submit" variant="outline" className="self-end">Apply</Btn>
         </form>
-        <div className="mt-4 flex flex-wrap gap-6 border-t border-[#EEEBE3] pt-3.5">
-          <div><div className="text-[12px] text-muted">Total value</div><div className="tnum text-[20px] font-bold">{inr(sum.total)}</div></div>
-          {useKinds.includes("sale") ? <div><div className="text-[12px] text-muted">Still unpaid</div><div className="tnum text-[20px] font-bold text-danger">{inr(sum.due)}</div></div> : null}
+        <div className="mt-4 flex flex-wrap gap-3 border-t border-[#EEF2F7] pt-4">
+          <div className="rounded-2xl bg-brand-soft px-4 py-3"><div className="text-[12px] text-[#475569]">Total value</div><div className="tnum text-[22px] font-extrabold">{inr(sum.total)}</div></div>
+          {useKinds.includes("sale") ? <div className="rounded-2xl bg-danger-soft px-4 py-3"><div className="text-[12px] text-[#475569]">Still unpaid</div><div className="tnum text-[22px] font-extrabold text-danger">{inr(sum.due)}</div></div> : null}
         </div>
       </Card>
 
@@ -97,7 +97,7 @@ export default async function BillList({ title, kinds, base, newHref, sp, tabs }
               <thead><tr><th className={th}>No.</th><th className={th}>Date</th><th className={th}>Party and items</th><th className={`${th} text-right`}>Amount</th><th className={`${th} text-center`}>Status</th></tr></thead>
               <tbody>
                 {rows.map((r) => (
-                  <tr key={r.id} className="hover:bg-[#FAF8F4]">
+                  <tr key={r.id} className="hover:bg-[#F8FAFC]">
                     <td className={`${td} tnum text-muted`}><QuickLink kind="bill" id={r.id} href={`${base}/${r.id}`} summary={bSum(r)} className="no-underline">{r.number ?? r.id}</QuickLink></td>
                     <td className={`${td} whitespace-nowrap`}>{dmy(r.txn_date)}</td>
                     <td className={`${td} max-w-[360px]`}>

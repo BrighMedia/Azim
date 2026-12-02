@@ -27,7 +27,7 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
         <div className="inline-flex gap-1.5">
           {TABS.map(([k, label]) => (
             <Link key={k} href={q({ t: k })} aria-current={k === tab ? "page" : undefined}
-              className={`inline-flex min-h-11 items-center rounded-full border px-5 text-[14px] font-semibold no-underline ${k === tab ? "border-brand bg-brand text-white" : "border-[#D4CEC0] bg-white text-ink"}`}>{label}</Link>
+              className={`inline-flex min-h-11 items-center rounded-full border px-5 text-[14px] font-semibold no-underline ${k === tab ? "border-brand bg-brand text-white" : "border-[#D8DEE8] bg-white text-ink"}`}>{label}</Link>
           ))}
         </div>
       </div>
@@ -35,10 +35,10 @@ export default async function Reports({ searchParams }: { searchParams: Promise<
       {tab === "stock" ? null : (
         <div className="mb-4 flex flex-wrap items-center gap-2">
           {RANGES.map(([k, label]) => (
-            <Link key={k} href={`/reports?t=${tab}&range=${k}`} className={`inline-flex min-h-10 items-center rounded-lg px-3.5 text-[13px] font-semibold no-underline ${p.range === k ? "bg-[#14281D] text-white" : "bg-[#EAE6DC] text-[#4F4B43]"}`}>{label}</Link>
+            <Link key={k} href={`/reports?t=${tab}&range=${k}`} className={`inline-flex min-h-10 items-center rounded-lg px-3.5 text-[13px] font-semibold no-underline ${p.range === k ? "bg-[#14281D] text-white" : "bg-[#E9EEF5] text-[#475569]"}`}>{label}</Link>
           ))}
           <details className="group">
-            <summary className="inline-flex min-h-10 cursor-pointer list-none items-center rounded-lg bg-[#EAE6DC] px-3.5 text-[13px] font-semibold text-[#4F4B43]">Pick dates</summary>
+            <summary className="inline-flex min-h-10 cursor-pointer list-none items-center rounded-lg bg-[#E9EEF5] px-3.5 text-[13px] font-semibold text-[#475569]">Pick dates</summary>
             <Card className="absolute z-10 mt-1.5 w-[min(92vw,360px)] shadow-lg">
               <form action="/reports" className="flex flex-wrap items-end gap-3">
                 <input type="hidden" name="t" value={tab} />

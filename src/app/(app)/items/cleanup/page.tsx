@@ -24,7 +24,7 @@ export default async function Cleanup({ searchParams }: { searchParams: Promise<
       <Card>
         <CardTitle>Possible duplicates</CardTitle>
         {pairs.length === 0 ? <Empty>No similar names found.</Empty> : pairs.map((p) => (
-          <div key={`${p.a}-${p.b}`} className="flex flex-wrap items-center gap-3 border-t border-[#F2EFE8] py-3">
+          <div key={`${p.a}-${p.b}`} className="flex flex-wrap items-center gap-3 border-t border-[#F1F4F9] py-3">
             <div className="min-w-[260px] flex-1">
               <div><Link href={`/items/${p.a}`} className="font-semibold no-underline">{p.an}</Link> <span className="text-muted">({num(p.astock)})</span></div>
               <div><Link href={`/items/${p.b}`} className="font-semibold no-underline">{p.bn}</Link> <span className="text-muted">({num(p.bstock)})</span></div>
@@ -43,7 +43,7 @@ export default async function Cleanup({ searchParams }: { searchParams: Promise<
       <Card>
         <CardTitle>Never used in a bill</CardTitle>
         {unused.length === 0 ? <Empty>Nothing unused.</Empty> : unused.map((u) => (
-          <div key={u.id} className="flex items-center justify-between gap-3 border-t border-[#F2EFE8] py-2.5">
+          <div key={u.id} className="flex items-center justify-between gap-3 border-t border-[#F1F4F9] py-2.5">
             <Link href={`/items/${u.id}`} className="font-medium no-underline">{u.name}</Link>
             <form action={archiveItem}><input type="hidden" name="id" value={u.id} /><Btn type="submit" variant="ghost" className="min-h-9">Hide</Btn></form>
           </div>

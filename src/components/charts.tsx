@@ -26,7 +26,7 @@ export function Delta({ cur, prev }: { cur: number; prev: number }) {
 
 type Bar = { label: string; a: number; b?: number };
 /** Simple bars, one or two per label. Pure CSS so it is instant on a phone. */
-export function Bars({ data, colorA = "#1F5D3A", colorB = "#D9A441", legend, height = 150 }: { data: Bar[]; colorA?: string; colorB?: string; legend?: [string, string?]; height?: number }) {
+export function Bars({ data, colorA = "#1D5FB0", colorB = "#D9A441", legend, height = 150 }: { data: Bar[]; colorA?: string; colorB?: string; legend?: [string, string?]; height?: number }) {
   const max = Math.max(1, ...data.flatMap((d) => [Math.abs(d.a), Math.abs(d.b ?? 0)]));
   return (
     <div>
@@ -52,7 +52,7 @@ export function Bars({ data, colorA = "#1F5D3A", colorB = "#D9A441", legend, hei
 }
 
 /** A labelled horizontal bar list: top customers, expense categories and so on. */
-export function BarList({ rows, color = "#1F5D3A", format = inr }: { rows: { label: string; value: number; sub?: string; href?: string }[]; color?: string; format?: (n: number) => string }) {
+export function BarList({ rows, color = "#1D5FB0", format = inr }: { rows: { label: string; value: number; sub?: string; href?: string }[]; color?: string; format?: (n: number) => string }) {
   const max = Math.max(1, ...rows.map((r) => r.value));
   return (
     <div className="flex flex-col gap-3">
@@ -62,7 +62,7 @@ export function BarList({ rows, color = "#1F5D3A", format = inr }: { rows: { lab
             <span className="min-w-0 truncate font-medium">{r.href ? <a href={r.href} className="text-ink no-underline">{r.label}</a> : r.label}</span>
             <span className="tnum shrink-0 font-semibold">{format(r.value)}</span>
           </div>
-          <div className="mt-1 h-1.5 rounded-full bg-[#EEEBE3]"><div className="h-1.5 rounded-full" style={{ width: `${(r.value / max) * 100}%`, background: color }} /></div>
+          <div className="mt-1 h-1.5 rounded-full bg-[#EEF2F7]"><div className="h-1.5 rounded-full" style={{ width: `${(r.value / max) * 100}%`, background: color }} /></div>
           {r.sub ? <div className="mt-0.5 text-[12px] text-muted">{r.sub}</div> : null}
         </div>
       ))}

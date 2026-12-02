@@ -1,15 +1,19 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { requireSession } from "@/lib/auth";
 import { getShop } from "@/lib/shop";
 import { menuFor } from "@/lib/menu";
 import Nav from "@/components/Nav";
 import TabBar from "@/components/TabBar";
 import NavProgress from "@/components/NavProgress";
+import GlobalSearch from "@/components/GlobalSearch";
 import { QuickViewProvider } from "@/components/QuickView";
-import { Suspense } from "react";
+import { Icon } from "@/components/ui";
 import { signOut } from "@/app/actions/auth";
 
 export const dynamic = "force-dynamic";
+
+const initials = (n: string) => n.replace(/[^A-Za-z ]/g, "").split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "SS";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const [s, shop] = await Promise.all([requireSession(), getShop()]);
@@ -18,42 +22,55 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <QuickViewProvider>
-    <div className="min-h-screen md:flex">
       <Suspense fallback={null}><NavProgress /></Suspense>
-      {/* Tablet and desktop: sidebar (icons only on tablet) */}
-      <aside className="no-print hidden shrink-0 flex-col gap-1 bg-side px-2.5 py-5 text-side-text md:sticky md:top-0 md:flex md:h-screen md:w-[72px] lg:w-[248px] lg:px-3.5">
-        <Link href="/" className="flex items-center gap-3 px-1 pb-4 pt-1 no-underline max-lg:justify-center lg:px-2.5">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-[11px] border border-[#3C6B50] bg-brand text-[15px] font-bold tracking-wide text-white">SS</span>
-          <span className="flex flex-col max-lg:hidden">
-            <span className="text-[15px] font-semibold text-white">{shop.name}</span>
-            <span className="text-[12px] text-[#9DB6A5]">{shop.tagline ?? ""}</span>
-          </span>
-        </Link>
-        <div className="min-h-0 flex-1 overflow-y-auto"><Nav items={items} /></div>
-        <div className="border-t border-side-active px-1 pt-3 max-lg:text-center lg:px-2.5">
-          <div className="text-[13px] font-semibold text-white max-lg:hidden">{s.name}</div>
-          <div className="text-[12px] text-[#9DB6A5] max-lg:hidden">{owner ? "Owner" : "Billing"}</div>
-          <form action={signOut}>
-            <button title="Sign out" className="mt-2 min-h-10 cursor-pointer rounded-lg border border-[#3C6B50] bg-transparent px-3 text-[13px] text-side-text hover:bg-side-active">
-              <span className="lg:hidden">Out</span><span className="max-lg:hidden">Sign out</span>
-            </button>
-          </form>
-        </div>
-      </aside>
-
-      <div className="min-w-0 flex-1 overflow-x-clip">
-        {/* Phone: slim top bar */}
-        <header className="no-print sticky top-0 z-20 flex h-14 items-center justify-between bg-side px-4 text-white md:hidden">
-          <Link href="/" className="flex items-center gap-2.5 no-underline">
-            <span className="flex size-9 items-center justify-center rounded-[10px] border border-[#3C6B50] bg-brand text-[13px] font-bold text-white">SS</span>
-            <span className="text-[15px] font-semibold text-white">{shop.name}</span>
+      <div className="min-h-screen md:flex">
+        {/* Tablet and desktop: blue sidebar (icons only on tablet) */}
+        <aside className="sidebar-bg no-print hidden shrink-0 flex-col text-white md:sticky md:top-0 md:flex md:h-screen md:w-[76px] lg:w-[248px]">
+          <Link href="/" className="flex items-center gap-3 border-b border-white/15 px-4 py-5 no-underline max-lg:justify-center lg:px-5">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-white text-[15px] font-extrabold text-brand">SS</span>
+            <span className="flex flex-col max-lg:hidden">
+              <span className="text-[17px] font-bold tracking-tight text-white">{shop.name}</span>
+              <span className="text-[12px] text-[#D6E4F7]">{shop.tagline ?? ""}</span>
+            </span>
           </Link>
-          <span className="text-[13px] text-[#9DB6A5]">{s.name}</span>
-        </header>
-        <main className="px-4 pb-28 pt-5 sm:px-6 md:px-8 md:pb-10 md:pt-6">{children}</main>
+          <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4"><Nav items={items} /></div>
+          <div className="flex items-center gap-3 border-t border-white/15 px-4 py-4 max-lg:justify-center lg:px-5">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/20 text-[13px] font-bold">{initials(s.name)}</span>
+            <span className="flex min-w-0 flex-1 flex-col max-lg:hidden">
+              <span className="truncate text-[14px] font-semibold">{s.name}</span>
+              <span className="text-[12px] text-[#D6E4F7]">{owner ? "Owner" : "Billing"}</span>
+            </span>
+            <form action={signOut} className="max-lg:hidden">
+              <button title="Sign out" aria-label="Sign out" className="flex size-10 cursor-pointer items-center justify-center rounded-xl border-0 bg-white/10 text-white hover:bg-white/20"><Icon name="out" /></button>
+            </form>
+          </div>
+        </aside>
+
+        <div className="min-w-0 flex-1 overflow-x-clip">
+          {/* Tablet and desktop: top bar with search everywhere */}
+          <header className="no-print sticky top-0 z-30 hidden h-[68px] items-center justify-between gap-4 border-b border-line bg-white/95 px-6 backdrop-blur md:flex lg:px-8">
+            <GlobalSearch />
+            <div className="flex items-center gap-2">
+              <Link href="/sales/new" className="hidden min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-[14px] font-semibold text-white no-underline hover:bg-brand-dark lg:inline-flex"><Icon name="plus" size={16} />New sale</Link>
+              <Link href="/reminders" aria-label="Reminders" className="flex size-11 items-center justify-center rounded-xl border border-line bg-white text-[#334155] no-underline hover:bg-[#F8FAFC]"><Icon name="bell" size={19} /></Link>
+              <span title={s.name} className="flex size-10 items-center justify-center rounded-full bg-brand text-[13px] font-bold text-white">{initials(s.name)}</span>
+            </div>
+          </header>
+          {/* Phone: blue top bar */}
+          <header className="no-print sticky top-0 z-30 flex h-[60px] items-center justify-between bg-brand px-3 text-white md:hidden">
+            <Link href="/" className="flex items-center gap-2.5 px-1 no-underline">
+              <span className="flex size-9 items-center justify-center rounded-[10px] bg-white text-[13px] font-extrabold text-brand">SS</span>
+              <span className="text-[16px] font-bold text-white">{shop.name}</span>
+            </Link>
+            <div className="flex items-center">
+              <GlobalSearch phone />
+              <Link href="/reminders" aria-label="Reminders" className="flex size-11 items-center justify-center rounded-xl text-white no-underline"><Icon name="bell" size={20} /></Link>
+            </div>
+          </header>
+          <main className="mx-auto w-full max-w-[1320px] px-4 pb-28 pt-5 sm:px-6 md:px-8 md:pb-12 md:pt-7">{children}</main>
+        </div>
+        <TabBar />
       </div>
-      <TabBar />
-    </div>
     </QuickViewProvider>
   );
 }

@@ -39,7 +39,7 @@ export default async function Payments({ searchParams }: { searchParams: Promise
           <Field label="Direction" className="w-[170px]"><select name="dir" defaultValue={sp.dir ?? ""} className={inputCls}><option value="">Received and made</option><option value="in">Received only</option>{s.role === "owner" ? <option value="out">Made only</option> : null}</select></Field>
           <Btn type="submit" variant="outline">Apply</Btn>
         </form>
-        <div className="mt-4 flex flex-wrap gap-6 border-t border-[#EEEBE3] pt-3.5">
+        <div className="mt-4 flex flex-wrap gap-6 border-t border-[#EEF2F7] pt-3.5">
           <div><div className="text-[12px] text-muted">Received</div><div className="tnum text-[20px] font-bold text-brand">{inr(inSum)}</div></div>
           {s.role === "owner" ? <div><div className="text-[12px] text-muted">Paid out</div><div className="tnum text-[20px] font-bold">{inr(outSum)}</div></div> : null}
         </div>

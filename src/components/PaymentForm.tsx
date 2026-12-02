@@ -42,9 +42,9 @@ export default function PaymentForm({ dir, parties, today, preParty }: { dir: "i
           <label className="w-[160px]"><span className={labelCls}>Discount given</span><input name="discount" inputMode="decimal" placeholder="0" className={`${inputCls} h-12 text-right`} /></label>
           <label className="w-[170px]"><span className={labelCls}>Date</span><input name="date" type="date" defaultValue={today} className={`${inputCls} h-12`} /></label>
         </div>
-        <div role="group" aria-label="Payment mode" className="flex w-fit gap-0.5 rounded-xl bg-[#EAE6DC] p-1">
+        <div role="group" aria-label="Payment mode" className="flex w-fit gap-0.5 rounded-xl bg-[#E9EEF5] p-1">
           {["cash", "upi", "cheque"].map((m) => (
-            <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)} className={`min-h-10 cursor-pointer rounded-[9px] border-0 px-[18px] capitalize ${mode === m ? "bg-brand font-semibold text-white" : "bg-transparent font-medium text-[#4F4B43]"}`}>{m === "upi" ? "UPI" : m}</button>
+            <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)} className={`min-h-10 cursor-pointer rounded-[9px] border-0 px-[18px] capitalize ${mode === m ? "bg-brand font-semibold text-white" : "bg-transparent font-medium text-[#475569]"}`}>{m === "upi" ? "UPI" : m}</button>
           ))}
         </div>
         <label><span className={labelCls}>Note</span><input name="note" className={inputCls} placeholder="Cheque number, reference" /></label>

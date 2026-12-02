@@ -28,7 +28,7 @@ export default async function Reminders({ searchParams }: { searchParams: Promis
       <PageHeader title="Payment reminders" sub={`${rows.length} parties owe ${inr(total)}. ${noPhone} have no phone number yet.`} />
       <Card className="mb-4">
         <form action="/reminders" className="flex flex-wrap items-end gap-3">
-          <label><span className="mb-1.5 block text-[13px] font-semibold text-[#4F4B43]">Only parties owing at least</span><input name="min" defaultValue={min} inputMode="numeric" className={`${inputCls} w-40!`} /></label>
+          <label><span className="mb-1.5 block text-[13px] font-semibold text-[#475569]">Only parties owing at least</span><input name="min" defaultValue={min} inputMode="numeric" className={`${inputCls} w-40!`} /></label>
           <Btn type="submit" variant="outline">Apply</Btn>
         </form>
         <p className="mt-3 text-[13px] text-muted">Tap Remind and WhatsApp opens with the message ready. Nothing is sent until you press send in WhatsApp.</p>

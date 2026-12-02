@@ -24,7 +24,7 @@ export default async function WhatsAppPage({ searchParams }: { searchParams: Pro
           <CardTitle>Message preview</CardTitle>
           <form action="/whatsapp" className="mb-4 flex items-end gap-3"><Field label="Day" className="w-[180px]"><input type="date" name="date" defaultValue={date} max={todayIST()} className={inputCls} /></Field><Btn type="submit" variant="outline">Show</Btn></form>
           <div className="rounded-2xl bg-[#ECE7DB] p-4">
-            <div className="max-w-[360px] whitespace-pre-wrap rounded-[4px_16px_16px_16px] bg-white px-4 py-3 text-[14px] shadow-[0_1px_2px_rgba(27,26,23,0.12)]">{rep.text.replace(/\*/g, "")}</div>
+            <div className="max-w-[360px] whitespace-pre-wrap rounded-[4px_16px_16px_16px] bg-white px-4 py-3 text-[14px] shadow-[0_1px_2px_rgba(15,23,42,0.12)]">{rep.text.replace(/\*/g, "")}</div>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
             <CopyButton text={rep.text} />
@@ -44,7 +44,7 @@ export default async function WhatsAppPage({ searchParams }: { searchParams: Pro
           </Card>
           <Card>
             <CardTitle>Send it automatically every night</CardTitle>
-            <ol className="m-0 flex list-decimal flex-col gap-2 pl-5 text-[14px] text-[#4F4B43]">
+            <ol className="m-0 flex list-decimal flex-col gap-2 pl-5 text-[14px] text-[#475569]">
               <li>Set <code>REPORT_TOKEN</code> in the app settings on Vercel to a long random secret.</li>
               <li>In n8n, add a Schedule trigger at the send time and an HTTP Request node: <code>GET /api/daily-report?token=SECRET</code>.</li>
               <li>Add a WhatsApp node (WhatsApp Cloud API or your existing provider) and send <code>{"{{$json.text}}"}</code> to each number above.</li>

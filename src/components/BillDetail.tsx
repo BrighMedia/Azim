@@ -47,19 +47,19 @@ export default async function BillDetail({ id, kinds, base, session, print }: { 
             </tbody>
           </Table>
           <div className="ml-auto flex w-full max-w-[360px] flex-col gap-1.5 p-5">
-            <div className="flex justify-between text-[#4F4B43]"><span>Subtotal</span><span className="tnum">{inr2(r.subtotal)}</span></div>
-            {r.extraCharge ? <div className="flex justify-between text-[#4F4B43]"><span>{r.extraName}</span><span className="tnum">{inr2(r.extraCharge)}</span></div> : null}
-            {r.roundOff ? <div className="flex justify-between text-[#4F4B43]"><span>Round off</span><span className="tnum">{inr2(r.roundOff)}</span></div> : null}
-            <div className="flex items-baseline justify-between border-t border-[#EEEBE3] pt-2"><span className="font-semibold">Total</span><span className="tnum text-[24px] font-bold">{inr(r.total)}</span></div>
-            {r.paid > 0 ? <div className="flex justify-between text-[#4F4B43]"><span>Received ({r.mode})</span><span className="tnum">{inr(r.paid)}</span></div> : null}
-            {r.balance > 0 ? <div className="flex justify-between text-[#4F4B43]"><span>Put on account when billed</span><span className="tnum">{inr(r.balance)}</span></div> : null}
+            <div className="flex justify-between text-[#475569]"><span>Subtotal</span><span className="tnum">{inr2(r.subtotal)}</span></div>
+            {r.extraCharge ? <div className="flex justify-between text-[#475569]"><span>{r.extraName}</span><span className="tnum">{inr2(r.extraCharge)}</span></div> : null}
+            {r.roundOff ? <div className="flex justify-between text-[#475569]"><span>Round off</span><span className="tnum">{inr2(r.roundOff)}</span></div> : null}
+            <div className="flex items-baseline justify-between border-t border-[#EEF2F7] pt-2"><span className="font-semibold">Total</span><span className="tnum text-[24px] font-bold">{inr(r.total)}</span></div>
+            {r.paid > 0 ? <div className="flex justify-between text-[#475569]"><span>Received ({r.mode})</span><span className="tnum">{inr(r.paid)}</span></div> : null}
+            {r.balance > 0 ? <div className="flex justify-between text-[#475569]"><span>Put on account when billed</span><span className="tnum">{inr(r.balance)}</span></div> : null}
             {t.kind === "sale" && t.due > 0.5 ? <div className="flex justify-between font-semibold text-danger"><span>Still unpaid</span><span className="tnum">{inr(t.due)}</span></div> : null}
             {t.note ? <div className="mt-2 text-[13px] text-muted">Note: {t.note}</div> : null}
           </div>
         </Card>
         <Card className="min-w-0 flex-[1_1_340px]">
           <CardTitle>Receipt preview</CardTitle>
-          <div className="rounded-xl bg-[#EDE9DF] px-2.5 py-5"><div className="shadow-[0_6px_18px_rgba(27,26,23,0.14)]"><Receipt80 r={r} /></div></div>
+          <div className="rounded-xl bg-[#F1F4F9] px-2.5 py-5"><div className="shadow-[0_6px_18px_rgba(15,23,42,0.14)]"><Receipt80 r={r} /></div></div>
         </Card>
       </div>
     </div>

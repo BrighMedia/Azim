@@ -50,7 +50,7 @@ export default async function Items({ searchParams }: { searchParams: Promise<{ 
             <Table min={640}>
               <thead><tr><th className={th}>Item</th><th className={`${th} text-right`}>Stock</th><th className={`${th} text-right`}>Sale rate</th>{s.role === "owner" ? <th className={`${th} text-right`}>Purchase rate</th> : null}</tr></thead>
               <tbody>{rows.map((r) => (
-                <tr key={r.id} className="hover:bg-[#FAF8F4]">
+                <tr key={r.id} className="hover:bg-[#F8FAFC]">
                   <td className={td}><QuickLink kind="item" id={r.id} href={`/items/${r.id}`} summary={iSum(r)} className="font-semibold text-ink no-underline">{r.name}</QuickLink>{r.item_type === "service" ? <span className="ml-2"><Chip>Service</Chip></span> : null}</td>
                   <td className={`${td} tnum text-right font-semibold ${r.stock < 0 ? "text-danger" : ""}`}>{r.item_type === "service" ? "" : `${num(r.stock)} ${r.unit}`}</td>
                   <td className={`${td} tnum text-right`}>{inr(r.sale_price)}</td>

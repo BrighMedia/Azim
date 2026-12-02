@@ -75,7 +75,7 @@ export default function QuickPurchase({ items, parties, rates, costs, recent, to
           <div className="mt-3 flex flex-wrap gap-2">
             {recent.map((r) => (
               <button key={r.id} type="button" onClick={() => pickParty(r.id, r.name)}
-                className={`min-h-11 cursor-pointer rounded-full border px-4 text-[14px] font-semibold ${partyId === r.id ? "border-brand bg-brand text-white" : "border-[#D4CEC0] bg-white text-ink"}`}>{r.name}</button>
+                className={`min-h-11 cursor-pointer rounded-full border px-4 text-[14px] font-semibold ${partyId === r.id ? "border-brand bg-brand text-white" : "border-[#D8DEE8] bg-white text-ink"}`}>{r.name}</button>
             ))}
           </div>
         ) : null}
@@ -89,7 +89,7 @@ export default function QuickPurchase({ items, parties, rates, costs, recent, to
             const it = l.itemId ? itemById.get(l.itemId) : undefined;
             const amt = r2((Number(l.qty) || 0) * (Number(l.rate) || 0));
             return (
-              <div key={l.key} className="rounded-xl border border-[#EEEBE3] bg-[#FBFAF7] p-3">
+              <div key={l.key} className="rounded-xl border border-[#EEF2F7] bg-[#FBFAF7] p-3">
                 <div className="flex items-start gap-2">
                   <div className="min-w-0 flex-1">
                     <Combo ariaLabel={`Item ${idx + 1}`} options={itemOptions} value={l.search} placeholder="Type the item name"
@@ -120,9 +120,9 @@ export default function QuickPurchase({ items, parties, rates, costs, recent, to
         </div>
         {pay === "part" ? <label className="mt-3 block"><span className={labelCls}>How much did you pay now?</span><input inputMode="decimal" value={part} onChange={(e) => setPart(e.target.value)} className={`${inputCls} h-12 max-w-[220px] text-right text-[16px] font-semibold`} /></label> : null}
         {pay !== "later" ? (
-          <div role="group" aria-label="Paid by" className="mt-3 flex w-fit gap-0.5 rounded-xl bg-[#EAE6DC] p-1">
+          <div role="group" aria-label="Paid by" className="mt-3 flex w-fit gap-0.5 rounded-xl bg-[#E9EEF5] p-1">
             {(["cash", "upi", "cheque"] as const).map((m) => (
-              <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)} className={`min-h-11 cursor-pointer rounded-[9px] border-0 px-5 capitalize ${mode === m ? "bg-brand font-semibold text-white" : "bg-transparent font-medium text-[#4F4B43]"}`}>{m === "upi" ? "UPI" : m}</button>
+              <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)} className={`min-h-11 cursor-pointer rounded-[9px] border-0 px-5 capitalize ${mode === m ? "bg-brand font-semibold text-white" : "bg-transparent font-medium text-[#475569]"}`}>{m === "upi" ? "UPI" : m}</button>
             ))}
           </div>
         ) : null}

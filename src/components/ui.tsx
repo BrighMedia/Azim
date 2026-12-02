@@ -2,17 +2,17 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 export const inputCls =
-  "h-11 w-full rounded-[10px] border border-[#D4CEC0] bg-white px-3 text-[14px] text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
-export const labelCls = "mb-1.5 block text-[13px] font-semibold text-[#4F4B43]";
+  "h-11 w-full rounded-[10px] border border-[#D8DEE8] bg-white px-3 text-[14px] text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
+export const labelCls = "mb-1.5 block text-[13px] font-semibold text-[#475569]";
 
 export function Card({ children, className = "", pad = true }: { children: ReactNode; className?: string; pad?: boolean }) {
-  return <section className={`min-w-0 rounded-[14px] border border-line bg-white ${pad ? "p-5" : ""} ${className}`}>{children}</section>;
+  return <section className={`card-shadow min-w-0 rounded-[18px] border border-line bg-white ${pad ? "p-5" : ""} ${className}`}>{children}</section>;
 }
 
 export function CardTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
     <div className="mb-3 flex items-baseline justify-between gap-3">
-      <h2 className="text-[16px] font-semibold">{children}</h2>
+      <h2 className="text-[17px] font-bold tracking-tight">{children}</h2>
       {right}
     </div>
   );
@@ -22,7 +22,7 @@ export function PageHeader({ title, sub, actions }: { title: string; sub?: strin
   return (
     <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="text-[28px] font-bold leading-tight tracking-tight">{title}</h1>
+        <h1 className="text-[24px] font-bold leading-tight tracking-tight sm:text-[26px]">{title}</h1>
         {sub ? <p className="mt-1 text-muted">{sub}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
@@ -34,8 +34,10 @@ const btnBase = "inline-flex min-h-11 items-center justify-center gap-2 rounded-
 const btnVariants = {
   primary: "bg-brand text-white hover:bg-brand-dark",
   outline: "border border-brand bg-white text-brand hover:bg-brand-soft",
-  ghost: "border border-[#D4CEC0] bg-white text-ink hover:bg-[#F2EFE8]",
+  ghost: "border border-[#D8DEE8] bg-white text-ink hover:bg-[#F1F4F9]",
   danger: "border border-danger bg-white text-danger hover:bg-danger-soft",
+  money: "bg-money text-white hover:bg-ok",
+  moneyOutline: "border border-money bg-white text-ok hover:bg-ok-soft",
 } as const;
 export type BtnVariant = keyof typeof btnVariants;
 
@@ -48,7 +50,7 @@ export function Btn({ children, variant = "primary", className = "", ...rest }: 
 }
 
 export function Chip({ children, tone = "neutral" }: { children: ReactNode; tone?: "neutral" | "ok" | "due" | "warn" }) {
-  const tones = { neutral: "bg-[#EEEBE3] text-[#4F4B43]", ok: "bg-brand-soft text-brand", due: "bg-[#FBE4E1] text-[#A32017]", warn: "bg-[#FBEFD8] text-[#7A430A]" };
+  const tones = { neutral: "bg-[#EEF2F7] text-[#475569]", ok: "bg-ok-soft text-ok", due: "bg-danger-soft text-danger", warn: "bg-warn-bg text-warn-ink" };
   return <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${tones[tone]}`}>{children}</span>;
 }
 
@@ -69,10 +71,10 @@ export function Table({ children, min = 640 }: { children: ReactNode; min?: numb
   );
 }
 export const th = "border-b border-line px-3 py-2 text-left text-[12px] font-semibold text-muted";
-export const td = "border-b border-[#F2EFE8] px-3 py-2.5 align-middle";
+export const td = "border-b border-[#F1F4F9] px-3 py-2.5 align-middle";
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <div className="rounded-xl border border-dashed border-[#D4CEC0] px-4 py-8 text-center text-muted">{children}</div>;
+  return <div className="rounded-xl border border-dashed border-[#D8DEE8] px-4 py-8 text-center text-muted">{children}</div>;
 }
 
 export function Notice({ children, tone = "warn" }: { children: ReactNode; tone?: "warn" | "ok" | "danger" }) {
@@ -100,6 +102,19 @@ export function Icon({ name, size = 18 }: { name: string; size?: number }) {
     bell: <><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15z" /><path d="M10 21h4" /></>,
     check: <path d="m5 12 5 5 9-10" />,
     back: <path d="M15 5l-7 7 7 7" />,
+    truck: <path d="M3 6h11v10H3zM14 9h4l3 3v4h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" />,
+    tag: <path d="M3 12V3h9l9 9-9 9zM7.5 7.5h.01" />,
+    phone: <path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z" />,
+    edit: <path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" />,
+    copy: <><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" /></>,
+    trend: <path d="M3 17 9 11l4 4 8-8M15 7h6v6" />,
+    cash: <><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18M16 14.5h2" /></>,
+    download: <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />,
+    refresh: <path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" />,
+    menu: <path d="M4 6h16M4 12h16M4 18h16" />,
+    x: <path d="M6 6l12 12M18 6 6 18" />,
+    out: <path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10" />,
+    clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
   };
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

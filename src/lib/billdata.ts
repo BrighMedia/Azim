@@ -22,7 +22,7 @@ export async function loadBillFormData(kind: "sale" | "purchase" | "purchase_ord
       from items i join v_item_stock s on s.item_id=i.id
       where i.active and i.item_type='product' order by i.name`,
     sql<PartyOpt[]>`
-      select p.id, p.name, b.balance, nullif(p.phone,'') phone
+      select p.id, p.name, b.balance, nullif(p.phone,'') phone, p.credit_limit "creditLimit"
       from parties p join v_party_balance b on b.party_id=p.id where p.active order by p.name`,
     sql<{ p: number; i: number; r: number }[]>`
       select party_id p, item_id i, ${col} r from party_item_rates where ${col} > 0`,

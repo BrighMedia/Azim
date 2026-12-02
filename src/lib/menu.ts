@@ -2,7 +2,8 @@ import type { NavItem } from "@/components/Nav";
 
 export function menuFor(owner: boolean): NavItem[] {
   return [
-    { href: "/", label: "Home", icon: "grid", group: "Daily" },
+    { href: "/", label: "Dashboard", icon: "grid", group: "Daily" },
+    { href: "/sales/new", label: "New sale", icon: "plus", group: "Daily" },
     { href: "/sales", label: "Sales", icon: "receipt", group: "Daily" },
     { href: "/payments", label: "Payments", icon: "arrows", group: "Daily" },
     { href: "/parties", label: "Parties", icon: "users", group: "Daily" },

@@ -27,25 +27,39 @@ export async function GET(_req: Request, ctx: { params: Promise<{ kind: string; 
   }
 
   if (kind === "party") {
+    type P = { id: number; name: string; phone: string | null; address: string | null; credit_limit: number | null };
     const [[row], shop] = await Promise.all([
-      sql<{ p: { id: number; name: string; phone: string | null; address: string | null; credit_limit: number | null } | null; balance: number; n: number; ledger: { txn_id: number; txn_date: string; kind: string; number: string | null; note: string | null; effect: number }[] }[]>`
+      sql<{ p: P | null; balance: number; n: number; ledger: unknown[]; bills: unknown[]; payments: unknown[]; oldest: string | null }[]>`
         select (select row_to_json(x) from (select id, name, nullif(phone,'') phone, address, credit_limit from parties where id=${id}) x) p,
           (select coalesce(sum(effect),0) from v_ledger where party_id=${id}) balance,
           (select count(*) from v_ledger where party_id=${id}) n,
           coalesce((select json_agg(r order by r.txn_date desc, r.txn_id desc) from (
-            select txn_id, txn_date, kind::text kind, number, note, effect from v_ledger where party_id=${id} order by txn_date desc, txn_id desc limit 8) r), '[]'::json) ledger`,
+            select txn_id, txn_date, kind::text kind, number, note, effect, round(sum(effect) over (order by txn_date, txn_id), 2) run
+            from v_ledger where party_id=${id} order by txn_date desc, txn_id desc limit 40) r), '[]'::json) ledger,
+          coalesce((select json_agg(b order by b.txn_date desc, b.id desc) from (
+            select t.id, t.number, t.txn_date, t.total, d.due, (current_date - t.txn_date) age
+            from v_invoice_due d join transactions t on t.id=d.txn_id where d.party_id=${id} and d.due > 0.5) b), '[]'::json) bills,
+          coalesce((select json_agg(x order by x.txn_date desc, x.id desc) from (
+            select t.id, t.kind::text kind, t.number, t.txn_date, (t.paid + t.discount) amount, t.note,
+              (select string_agg(mode, '+') from txn_payments where txn_id=t.id) mode
+            from transactions t where t.party_id=${id} and t.kind in ('payment_in','payment_out') and t.status<>'cancelled'
+            order by t.txn_date desc, t.id desc limit 30) x), '[]'::json) payments,
+          (select min(t.txn_date) from v_invoice_due d join transactions t on t.id=d.txn_id where d.party_id=${id} and d.due > 0.5) oldest`,
       getShop(),
     ]);
     if (!row.p) return no(404, "Not found.");
-    return ok({ ...row.p, balance: Math.round(row.balance * 100) / 100, entries: row.n, ledger: row.ledger, shop: shop.name, owner });
+    return ok({ ...row.p, balance: Math.round(row.balance * 100) / 100, entries: row.n, ledger: row.ledger, bills: row.bills, payments: row.payments, oldest: row.oldest, shop: shop.name, owner });
   }
 
   if (kind === "item") {
-    const [row] = await sql<{ i: { id: number; name: string; unit: string; sale_price: number; purchase_price: number; min_stock: number; stock: number } | null; moves: { mdate: string; qty: number; source: string; ref: string | null }[] }[]>`
+    const [row] = await sql<{ i: { id: number; name: string; unit: string; sale_price: number; purchase_price: number; min_stock: number; stock: number } | null; moves: unknown[]; rates: unknown[] }[]>`
       select (select row_to_json(x) from (select i.id, i.name, i.unit, i.sale_price, i.purchase_price, i.min_stock, s.stock from items i join v_item_stock s on s.item_id=i.id where i.id=${id}) x) i,
-        coalesce((select json_agg(m) from (select mdate, qty, source, ref from v_stock_movements where item_id=${id} order by mdate desc, txn_id desc nulls last, adj_id desc nulls last limit 8) m), '[]'::json) moves`;
+        coalesce((select json_agg(m) from (select m.mdate, m.qty, m.source, m.ref, p.name party from v_stock_movements m left join transactions t on t.id=m.txn_id left join parties p on p.id=t.party_id
+          where m.item_id=${id} order by m.mdate desc, m.txn_id desc nulls last, m.adj_id desc nulls last limit 25) m), '[]'::json) moves,
+        coalesce((select json_agg(r) from (select p.name, r.sale_rate from party_item_rates r join parties p on p.id=r.party_id
+          where r.item_id=${id} and r.sale_rate > 0 order by r.updated_at desc nulls last limit 12) r), '[]'::json) rates`;
     if (!row.i) return no(404, "Not found.");
-    return ok({ ...row.i, purchase_price: owner ? row.i.purchase_price : null, moves: row.moves, owner });
+    return ok({ ...row.i, purchase_price: owner ? row.i.purchase_price : null, moves: row.moves, rates: row.rates, owner });
   }
 
   return no(404, "Not found.");

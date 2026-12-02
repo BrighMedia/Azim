@@ -34,12 +34,12 @@ export default async function Settings({ searchParams }: { searchParams: Promise
         <Card className="min-w-0 flex-[1_1_420px]">
           <CardTitle>Staff logins</CardTitle>
           {staff.map((s) => (
-            <div key={s.user_id} className="flex items-center justify-between gap-3 border-t border-[#F2EFE8] py-2.5">
+            <div key={s.user_id} className="flex items-center justify-between gap-3 border-t border-[#F1F4F9] py-2.5">
               <div><span className="font-semibold">{s.name}</span> <Chip tone={s.role === "owner" ? "ok" : "neutral"}>{s.role === "owner" ? "Owner" : "Billing"}</Chip> {!s.active ? <Chip tone="due">Off</Chip> : null}</div>
               {s.user_id !== me.id ? <form action={setStaffActive}><input type="hidden" name="user_id" value={s.user_id} /><input type="hidden" name="active" value={s.active ? "0" : "1"} /><Btn type="submit" variant="ghost" className="min-h-9">{s.active ? "Turn off" : "Turn on"}</Btn></form> : null}
             </div>
           ))}
-          <form action={createStaff} className="mt-4 flex flex-col gap-3 border-t border-[#EEEBE3] pt-4">
+          <form action={createStaff} className="mt-4 flex flex-col gap-3 border-t border-[#EEF2F7] pt-4">
             <div className="text-[13px] font-semibold text-muted">Add a login</div>
             <Field label="Name"><input name="name" className={inputCls} /></Field>
             <Field label="Email"><input name="email" type="email" required className={inputCls} /></Field>
@@ -51,12 +51,12 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       </div>
       <Card>
         <CardTitle>Backup</CardTitle>
-        <p className="mb-3 text-[#4F4B43]">Your free database plan keeps no backups of its own. Download a copy of everything now and then, and keep it somewhere safe (a drive or your email). It is a single small file.</p>
+        <p className="mb-3 text-[#475569]">Your free database plan keeps no backups of its own. Download a copy of everything now and then, and keep it somewhere safe (a drive or your email). It is a single small file.</p>
         <a href="/api/backup" className="inline-flex min-h-11 items-center rounded-xl bg-brand px-5 font-semibold text-white no-underline">Download full backup</a>
       </Card>
       <Card>
         <CardTitle>Recent activity</CardTitle>
-        {log.map((l, i) => <div key={i} className="flex flex-wrap gap-x-3 border-t border-[#F2EFE8] py-1.5 text-[13px]"><span className="w-28 text-muted">{l.at}</span><span className="w-24 font-semibold">{l.actor}</span><span>{l.action} {l.entity} {l.entity_id}</span></div>)}
+        {log.map((l, i) => <div key={i} className="flex flex-wrap gap-x-3 border-t border-[#F1F4F9] py-1.5 text-[13px]"><span className="w-28 text-muted">{l.at}</span><span className="w-24 font-semibold">{l.actor}</span><span>{l.action} {l.entity} {l.entity_id}</span></div>)}
         {log.length === 0 ? <div className="text-muted">Nothing yet.</div> : null}
       </Card>
     </div>

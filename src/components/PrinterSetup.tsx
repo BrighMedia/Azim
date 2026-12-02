@@ -21,7 +21,7 @@ export default function PrinterSetup({ shop }: { shop: ShopInfo }) {
       <div className="flex flex-wrap items-start gap-4">
         <div className="min-w-[260px] flex-1">
           <div className="flex flex-wrap items-center gap-2.5"><h3 className="text-[16px] font-semibold">{title}</h3>{p.method === id ? <Chip tone="ok">In use</Chip> : null}{!ok ? <Chip tone="warn">Not available in this browser</Chip> : null}</div>
-          <p className="mt-1.5 text-[#4F4B43]">{body}</p>
+          <p className="mt-1.5 text-[#475569]">{body}</p>
         </div>
         <div className="flex flex-wrap gap-2">{children}</div>
       </div>
@@ -32,9 +32,9 @@ export default function PrinterSetup({ shop }: { shop: ShopInfo }) {
     <div className="flex flex-col gap-4">
       <Card>
         <CardTitle>Paper</CardTitle>
-        <div role="group" aria-label="Paper width" className="flex w-fit gap-0.5 rounded-xl bg-[#EAE6DC] p-1">
+        <div role="group" aria-label="Paper width" className="flex w-fit gap-0.5 rounded-xl bg-[#E9EEF5] p-1">
           {(["58", "80", "a4"] as const).map((w) => (
-            <button key={w} type="button" aria-pressed={p.paper === w} onClick={() => set({ paper: w })} className={`min-h-10 cursor-pointer rounded-[9px] border-0 px-[18px] ${p.paper === w ? "bg-white font-semibold text-ink" : "bg-transparent font-medium text-[#4F4B43]"}`}>{w === "a4" ? "A4" : `${w} mm`}</button>
+            <button key={w} type="button" aria-pressed={p.paper === w} onClick={() => set({ paper: w })} className={`min-h-10 cursor-pointer rounded-[9px] border-0 px-[18px] ${p.paper === w ? "bg-white font-semibold text-ink" : "bg-transparent font-medium text-[#475569]"}`}>{w === "a4" ? "A4" : `${w} mm`}</button>
           ))}
         </div>
       </Card>
@@ -52,7 +52,7 @@ export default function PrinterSetup({ shop }: { shop: ShopInfo }) {
       </Option>
       <Card>
         <h3 className="text-[16px] font-semibold">Network (LAN or Wi-Fi) printer</h3>
-        <p className="mt-1.5 text-[#4F4B43]">Browsers cannot reach a network printer directly. Share the printer from the counter PC and use the browser print dialog, or ask us to add a small print bridge for it.</p>
+        <p className="mt-1.5 text-[#475569]">Browsers cannot reach a network printer directly. Share the printer from the counter PC and use the browser print dialog, or ask us to add a small print bridge for it.</p>
       </Card>
       {msg ? <div role="status"><Notice tone="warn">{msg}</Notice></div> : null}
       <Notice tone="ok">These choices are saved on this computer only. Set them up once on the billing PC.</Notice>

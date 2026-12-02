@@ -10,7 +10,7 @@ export default function Pager({ base, params, page, pages }: { base: string; par
     const s = q.toString();
     return s ? `${base}?${s}` : base;
   };
-  const cls = "inline-flex min-h-11 items-center rounded-xl border border-[#D4CEC0] bg-white px-5 font-semibold no-underline";
+  const cls = "inline-flex min-h-11 items-center rounded-xl border border-[#D8DEE8] bg-white px-5 font-semibold no-underline";
   return (
     <nav aria-label="Pages" className="mt-4 flex items-center justify-between gap-3">
       {page > 1 ? <Link href={href(page - 1)} className={`${cls} text-ink`}>Previous</Link> : <span />}

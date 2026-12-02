@@ -48,7 +48,7 @@ export default async function Expenses({ searchParams }: { searchParams: Promise
           {byCat.map((c) => (
             <div key={c.name} className="mb-3">
               <div className="flex justify-between"><span className="font-medium">{c.name}</span><span className="tnum font-semibold">{inr(c.total)}</span></div>
-              <div className="mt-1 h-1.5 rounded-full bg-[#EEEBE3]"><div className="h-1.5 rounded-full bg-brand" style={{ width: `${(c.total / byCat[0].total) * 100}%` }} /></div>
+              <div className="mt-1 h-1.5 rounded-full bg-[#EEF2F7]"><div className="h-1.5 rounded-full bg-brand" style={{ width: `${(c.total / byCat[0].total) * 100}%` }} /></div>
             </div>
           ))}
         </Card>

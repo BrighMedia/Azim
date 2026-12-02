@@ -21,7 +21,7 @@ export default async function CountStock({ searchParams }: { searchParams: Promi
             <div className="min-w-[560px]">
               <div className="flex gap-3 border-b border-line px-5 py-2 text-[12px] font-semibold text-muted"><span className="flex-1">Item</span><span className="w-32 text-right">In books</span><span className="w-40 text-right">Counted</span></div>
               {items.map((i) => (
-                <label key={i.id} className="flex items-center gap-3 border-b border-[#F2EFE8] px-5 py-2">
+                <label key={i.id} className="flex items-center gap-3 border-b border-[#F1F4F9] px-5 py-2">
                   <span className="flex-1 font-medium">{i.name}</span>
                   <span className={`tnum w-32 text-right ${i.stock < 0 ? "font-semibold text-danger" : "text-muted"}`}>{num(i.stock)} {i.unit}</span>
                   <input name={`c_${i.id}`} inputMode="decimal" aria-label={`Counted ${i.name}`} className={`${inputCls} h-10 w-40! text-right`} />
