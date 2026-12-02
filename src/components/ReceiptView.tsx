@@ -9,12 +9,12 @@ export function Receipt80({ r }: { r: ReceiptData }) {
     <div className="mx-auto w-[300px] max-w-full bg-white px-4 pb-6 pt-5 text-[12.5px] leading-[1.5] text-ink" style={{ fontFamily: "'Courier New', ui-monospace, monospace" }}>
       <div className="text-center text-[16px] font-bold tracking-wide">{r.shop.name.toUpperCase()}</div>
       {r.shop.tagline ? <div className="text-center">{r.shop.tagline}</div> : null}
-      {r.shop.address ? <div className="text-center">{r.shop.address}</div> : null}
       {r.shop.phone ? <div className="text-center">Ph: {r.shop.phone}</div> : null}
       {dash}
-      <div className="flex justify-between"><span>{r.title} {r.number}</span><span>{dmy(r.date)}</span></div>
-      {r.title === "Estimate" ? <div className="text-center text-[11px] uppercase tracking-wide">Estimate only, not a tax invoice</div> : null}
-      <div>Party: {r.partyName}</div>
+      <div className="text-center text-[22px] font-bold uppercase leading-tight tracking-[0.12em]">{r.title}</div>
+      <div className="text-center">No. {r.number} · {dmy(r.date)}</div>
+      {dash}
+      <div className="text-center text-[17px] font-bold leading-snug">{r.partyName}</div>
       {dash}
       {r.lines.map((l, i) => (
         <div key={i} className={i ? "mt-1" : ""}>
@@ -46,21 +46,14 @@ export function Receipt80({ r }: { r: ReceiptData }) {
 export function InvoiceA4({ r }: { r: ReceiptData }) {
   return (
     <div className="mx-auto w-[794px] max-w-full bg-white p-10 text-[13px] text-ink">
-      <div className="flex items-start justify-between border-b-2 border-ink pb-4">
-        <div>
-          <div className="text-[24px] font-bold tracking-wide">{r.shop.name.toUpperCase()}</div>
-          {r.shop.tagline ? <div>{r.shop.tagline}</div> : null}
-          {r.shop.address ? <div>{r.shop.address}</div> : null}
-          {r.shop.phone ? <div>Phone: {r.shop.phone}</div> : null}
-        </div>
-        <div className="text-right">
-          <div className="text-[20px] font-bold uppercase">{r.title}</div>
-          {r.title === "Estimate" ? <div className="text-[11px] uppercase tracking-wide text-muted">Not a tax invoice</div> : null}
-          <div>No. {r.number}</div>
-          <div>Date: {dmy(r.date)}</div>
-        </div>
+      <div className="border-b-2 border-ink pb-4 text-center">
+        <div className="text-[24px] font-bold tracking-wide">{r.shop.name.toUpperCase()}</div>
+        {r.shop.tagline ? <div>{r.shop.tagline}</div> : null}
+        {r.shop.phone ? <div>Phone: {r.shop.phone}</div> : null}
       </div>
-      <div className="mt-4"><span className="text-muted">Billed to: </span><span className="text-[15px] font-bold">{r.partyName}</span></div>
+      <div className="mt-4 text-center text-[30px] font-bold uppercase tracking-[0.15em]">{r.title}</div>
+      <div className="text-center">No. {r.number} · Date: {dmy(r.date)}</div>
+      <div className="mt-3 text-center text-[20px] font-bold">{r.partyName}</div>
       <table className="mt-4 w-full border-collapse">
         <thead>
           <tr className="border-b border-ink text-left text-[12px] uppercase">

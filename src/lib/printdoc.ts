@@ -15,11 +15,10 @@ function thermal(r: ReceiptData, narrow: boolean): string {
   return `<div class="t" style="width:${narrow ? "48mm" : "72mm"}">
     <div class="c big b">${esc(r.shop.name.toUpperCase())}</div>
     ${r.shop.tagline ? `<div class="c">${esc(r.shop.tagline)}</div>` : ""}
-    ${r.shop.address ? `<div class="c">${esc(r.shop.address)}</div>` : ""}
     ${r.shop.phone ? `<div class="c">Ph: ${esc(r.shop.phone)}</div>` : ""}
-    ${hr}${row(`${esc(r.title)} ${esc(r.number)}`, dmy(r.date))}
-    ${r.title === "Estimate" ? '<div class="c sm">ESTIMATE ONLY, NOT A TAX INVOICE</div>' : ""}
-    <div>Party: ${esc(r.partyName)}</div>${hr}${lines}${hr}
+    ${hr}<div class="c b" style="font-size:22px;letter-spacing:2px;text-transform:uppercase;line-height:1.2">${esc(r.title)}</div>
+    <div class="c">No. ${esc(r.number)} · ${dmy(r.date)}</div>
+    ${hr}<div class="c b" style="font-size:17px;line-height:1.3">${esc(r.partyName)}</div>${hr}${lines}${hr}
     ${r.extraCharge ? row(esc(r.extraName || "Extra"), plain2(r.extraCharge)) : ""}
     ${row("Subtotal", plain2(r.subtotal + r.extraCharge))}
     ${r.roundOff ? row("Round off", plain2(r.roundOff)) : ""}
@@ -33,9 +32,10 @@ function a4(r: ReceiptData): string {
   const lines = r.lines.map((l, i) => `<tr><td>${i + 1}</td><td class="b">${esc(l.name)}</td><td class="r">${esc(l.qty)}</td><td>${esc(l.unit)}</td><td class="r">${plain2(l.rate)}</td><td class="r">${plain2(l.amount)}</td></tr>`).join("");
   const tr = (a: string, b: string, bold = false) => `<div class="row${bold ? " b" : ""}"><span>${a}</span><span>${b}</span></div>`;
   return `<div class="a">
-    <div class="head"><div><div class="big b">${esc(r.shop.name.toUpperCase())}</div>${r.shop.tagline ? `<div>${esc(r.shop.tagline)}</div>` : ""}${r.shop.address ? `<div>${esc(r.shop.address)}</div>` : ""}${r.shop.phone ? `<div>Phone: ${esc(r.shop.phone)}</div>` : ""}</div>
-    <div class="r"><div class="b" style="font-size:20px;text-transform:uppercase">${esc(r.title)}</div>${r.title === "Estimate" ? '<div class="sm">NOT A TAX INVOICE</div>' : ""}<div>No. ${esc(r.number)}</div><div>Date: ${dmy(r.date)}</div></div></div>
-    <p>Billed to: <b style="font-size:15px">${esc(r.partyName)}</b></p>
+    <div class="c" style="border-bottom:2px solid #000;padding-bottom:10px"><div class="b" style="font-size:24px">${esc(r.shop.name.toUpperCase())}</div>${r.shop.tagline ? `<div>${esc(r.shop.tagline)}</div>` : ""}${r.shop.phone ? `<div>Phone: ${esc(r.shop.phone)}</div>` : ""}</div>
+    <div class="c b" style="font-size:30px;letter-spacing:4px;text-transform:uppercase;margin-top:14px">${esc(r.title)}</div>
+    <div class="c">No. ${esc(r.number)} · Date: ${dmy(r.date)}</div>
+    <div class="c b" style="font-size:20px;margin-top:10px">${esc(r.partyName)}</div>
     <table><thead><tr><th>#</th><th>Item</th><th class="r">Qty</th><th>Unit</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead><tbody>${lines}</tbody></table>
     <div class="sum">${tr("Subtotal", plain2(r.subtotal))}${r.extraCharge ? tr(esc(r.extraName || "Extra"), plain2(r.extraCharge)) : ""}${r.roundOff ? tr("Round off", plain2(r.roundOff)) : ""}
     <div class="row b" style="font-size:16px;border-top:1px solid #000;padding-top:4px"><span>Total</span><span>Rs ${plain2(r.total)}</span></div>
@@ -93,7 +93,7 @@ export function duesHtml(d: DuesData, fmt: "80" | "a4"): string {
   if (fmt === "a4") {
     const rows = d.bills.map((b, i) => `<tr><td>${i + 1}</td><td class="b">Estimate ${esc(b.number ?? "")}</td><td>${dmy(b.txn_date)}</td><td class="r">${plain2(b.total)}</td><td class="r">${plain2(b.total - b.due)}</td><td class="r b">${plain2(b.due)}</td><td class="r">${ageTxt(b.age)}</td></tr>`).join("");
     body = `<div class="a">
-      <div class="head"><div><div class="big b">${esc(d.shop.name.toUpperCase())}</div>${d.shop.tagline ? `<div>${esc(d.shop.tagline)}</div>` : ""}${d.shop.address ? `<div>${esc(d.shop.address)}</div>` : ""}${d.shop.phone ? `<div>Phone: ${esc(d.shop.phone)}</div>` : ""}</div>
+      <div class="head"><div><div class="big b">${esc(d.shop.name.toUpperCase())}</div>${d.shop.tagline ? `<div>${esc(d.shop.tagline)}</div>` : ""}${d.shop.phone ? `<div>Phone: ${esc(d.shop.phone)}</div>` : ""}</div>
       <div class="r"><div class="b" style="font-size:20px">STATEMENT OF DUES</div><div>Date: ${dmy(d.date)}</div></div></div>
       <p>To: <b style="font-size:15px">${esc(d.party)}</b>${d.phone ? ` · ${esc(d.phone)}` : ""}</p>
       <table><thead><tr><th>#</th><th>Bill</th><th>Date</th><th class="r">Amount</th><th class="r">Paid</th><th class="r">Unpaid</th><th class="r">Age</th></tr></thead><tbody>${rows || '<tr><td colspan="7">No unpaid bills.</td></tr>'}</tbody></table>

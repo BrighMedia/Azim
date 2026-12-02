@@ -36,13 +36,17 @@ export function buildReceipt(r: ReceiptData, cols = 48): Uint8Array {
   text(r.shop.name.toUpperCase());
   raw(GS, 0x21, 0x00); raw(ESC, 0x45, 0);
   if (r.shop.tagline) text(r.shop.tagline);
-  if (r.shop.address) wrap(r.shop.address, cols).forEach(text);
   if (r.shop.phone) text(`Ph: ${r.shop.phone}`);
-  raw(ESC, 0x61, 0);                    // left
   rule();
-  text(pair(`${r.title} ${r.number}`, r.date.split("-").reverse().join("-"), cols));
-  if (r.title === "Estimate") text("Estimate only, not a tax invoice");
-  text(`Party: ${r.partyName}`);
+  raw(GS, 0x21, 0x11); raw(ESC, 0x45, 1); // double width and height, bold
+  text(r.title.toUpperCase());
+  raw(GS, 0x21, 0x00); raw(ESC, 0x45, 0);
+  text(`No. ${r.number}  ${r.date.split("-").reverse().join("-")}`);
+  rule();
+  raw(GS, 0x21, 0x01); raw(ESC, 0x45, 1); // double height, bold
+  wrap(r.partyName, cols).forEach(text);
+  raw(GS, 0x21, 0x00); raw(ESC, 0x45, 0);
+  raw(ESC, 0x61, 0);                    // left
   rule();
   for (const l of r.lines) {
     raw(ESC, 0x45, 1); wrap(l.name, cols).forEach(text); raw(ESC, 0x45, 0);
