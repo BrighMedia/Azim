@@ -22,7 +22,7 @@ export async function salesStats(p: Period) {
         select party_id, min(txn_date) first_sale from transactions t where ${S} and party_id is not null
         group by party_id having max(txn_date) between ${p.from} and ${p.to}) x`.then((r) => r[0]),
     sql<{ name: string; unit: string; qty: number; amount: number }[]>`
-      select i.name, i.unit, sum(l.qty) qty, sum(l.amount) amount from txn_lines l join transactions t on t.id=l.txn_id join items i on i.id=l.item_id
+      select i.name, i.unit, sum(l.qty * l.factor) qty, sum(l.amount) amount from txn_lines l join transactions t on t.id=l.txn_id join items i on i.id=l.item_id
       where ${S} and t.txn_date between ${p.from} and ${p.to} group by i.id, i.name, i.unit order by amount desc limit 10`,
     sql<{ id: number; name: string; last: string; year_total: number }[]>`
       select p.id, p.name, max(t.txn_date) last, coalesce(sum(t.total) filter (where t.txn_date > ${addDays(p.to, -365)}),0) year_total
@@ -38,7 +38,7 @@ export async function profitStats(p: Period) {
   const [lines, extra, ret, expenses, expByCat, byItem, missing, monthly, monthlyExp] = await Promise.all([
     sql<{ sales: number; covered: number; cogs: number }[]>`
       select coalesce(sum(l.amount),0) sales, coalesce(sum(l.amount) filter (where c.cost is not null),0) covered,
-             coalesce(sum((l.qty + l.free_qty) * c.cost),0) cogs
+             coalesce(sum((l.qty + l.free_qty) * l.factor * c.cost),0) cogs
       from txn_lines l join transactions t on t.id=l.txn_id left join v_item_cost c on c.item_id=l.item_id
       where ${S} and t.txn_date between ${p.from} and ${p.to}`.then((r) => r[0]),
     sql<{ v: number }[]>`select coalesce(sum(extra_charge),0) v from transactions t where ${S} and txn_date between ${p.from} and ${p.to}`.then((r) => r[0].v),
@@ -48,16 +48,16 @@ export async function profitStats(p: Period) {
       select coalesce(c.name,'Other') name, sum(t.total) total from transactions t left join expense_categories c on c.id=t.category_id
       where t.kind='expense' and t.status<>'cancelled' and t.txn_date between ${p.from} and ${p.to} group by 1 order by 2 desc limit 8`,
     sql<{ id: number; name: string; unit: string; qty: number; sales: number; cost: number | null; cost_date: string | null }[]>`
-      select i.id, i.name, i.unit, sum(l.qty + l.free_qty) qty, sum(l.amount) sales, c.cost, c.cost_date
+      select i.id, i.name, i.unit, sum((l.qty + l.free_qty) * l.factor) qty, sum(l.amount) sales, c.cost, c.cost_date
       from txn_lines l join transactions t on t.id=l.txn_id join items i on i.id=l.item_id left join v_item_cost c on c.item_id=i.id
       where ${S} and t.txn_date between ${p.from} and ${p.to} group by i.id, i.name, i.unit, c.cost, c.cost_date order by sales desc limit 25`,
     sql<{ id: number; name: string; unit: string; sales: number; avg_rate: number }[]>`
-      select i.id, i.name, i.unit, sum(l.amount) sales, round(sum(l.amount)/nullif(sum(l.qty),0),2) avg_rate
+      select i.id, i.name, i.unit, sum(l.amount) sales, round(sum(l.amount)/nullif(sum(l.qty * l.factor),0),2) avg_rate
       from txn_lines l join transactions t on t.id=l.txn_id join items i on i.id=l.item_id left join v_item_cost c on c.item_id=i.id
       where ${S} and t.txn_date between ${p.from} and ${p.to} and c.cost is null group by i.id, i.name, i.unit order by sales desc limit 10`,
     sql<{ m: string; sales: number; covered: number; cogs: number; extra: number }[]>`
       select to_char(date_trunc('month', t.txn_date), 'YYYY-MM') m, sum(l.amount) sales,
-             coalesce(sum(l.amount) filter (where c.cost is not null),0) covered, coalesce(sum((l.qty + l.free_qty) * c.cost),0) cogs, 0 extra
+             coalesce(sum(l.amount) filter (where c.cost is not null),0) covered, coalesce(sum((l.qty + l.free_qty) * l.factor * c.cost),0) cogs, 0 extra
       from txn_lines l join transactions t on t.id=l.txn_id left join v_item_cost c on c.item_id=l.item_id
       where ${S} and t.txn_date >= (date_trunc('month', ${p.to}::date) - interval '5 months') and t.txn_date <= ${p.to} group by 1 order by 1`,
     sql<{ m: string; v: number }[]>`
@@ -128,7 +128,7 @@ export async function stockStats(p: Period) {
     sql<{ id: number; name: string; unit: string; stock: number; sold30: number }[]>`
       select i.id, i.name, i.unit, s.stock, coalesce(v.sold30,0) sold30
       from items i join v_item_stock s on s.item_id=i.id
-      left join (select l.item_id, sum(l.qty + l.free_qty) sold30 from txn_lines l join transactions t on t.id=l.txn_id
+      left join (select l.item_id, sum((l.qty + l.free_qty) * l.factor) sold30 from txn_lines l join transactions t on t.id=l.txn_id
                  where ${S} and t.txn_date > ${addDays(p.to, -30)} and t.txn_date <= ${p.to} group by l.item_id) v on v.item_id=i.id
       where i.active and i.item_type='product' order by sold30 desc limit 15`,
     sql<{ id: number; name: string; unit: string; stock: number; last: string | null; worth: number | null }[]>`

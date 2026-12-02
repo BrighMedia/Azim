@@ -6,6 +6,7 @@ import { dmy, inr, KIND_LABEL } from "@/lib/format";
 import { remindText, waLink } from "@/lib/whatsapp";
 import { getShop } from "@/lib/shop";
 import ReminderLink from "@/components/ReminderLink";
+import DuesActions from "@/components/DuesActions";
 import { Card, CardTitle, Chip, LinkBtn, Notice, Table, td, th } from "@/components/ui";
 
 type L = { txn_id: number; txn_date: string; kind: string; number: string | null; note: string | null; effect: number };
@@ -58,7 +59,7 @@ export default async function PartyPage({ params, searchParams }: { params: Prom
           <div className={`tnum text-[30px] font-bold tracking-tight ${balance > 0.5 ? "text-danger" : ""}`}>{inr(Math.abs(balance))}</div>
           {p.credit_limit && balance > p.credit_limit ? <Chip tone="due">Over credit limit {inr(p.credit_limit)}</Chip> : null}
         </div>
-        {wa ? <div className="flex min-w-[240px] flex-[1_1_240px] flex-col justify-center gap-2 rounded-[14px] border border-line bg-white p-5"><div className="text-[13px] text-muted">Ask for payment politely</div><div><ReminderLink href={wa} partyId={pid} amount={balance} /></div></div> : null}
+        {balance > 0.5 ? <div className="card-shadow flex min-w-[260px] flex-[2_1_360px] flex-col justify-center gap-3 rounded-[18px] border border-line bg-white p-5"><div className="text-[13px] font-semibold text-muted">What they owe: every unpaid bill and the total</div><DuesActions partyId={pid} />{wa ? <div><ReminderLink href={wa} partyId={pid} amount={balance} /></div> : null}</div> : null}
       </div>
       <Card pad={false}>
         <div className="p-5 pb-2"><CardTitle right={<span className="text-[13px] text-muted">{row.n > rows.length ? `Latest ${rows.length} of ${row.n} entries` : `${rows.length} entries`}</span>}>Account statement</CardTitle></div>

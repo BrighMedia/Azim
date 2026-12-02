@@ -5,6 +5,8 @@ import { dmy, inr, monthStart, todayIST } from "@/lib/format";
 import { Card, Chip, Empty, Field, Icon, inputCls, LinkBtn, PageHeader, Table, td, th, Btn } from "./ui";
 import Pager from "./Pager";
 import { QuickLink } from "./QuickView";
+import LiveSearch from "./LiveSearch";
+import { Suspense } from "react";
 
 type SP = { from?: string; to?: string; q?: string; status?: string; tab?: string; p?: string };
 type Row = { id: number; number: string | null; txn_date: string; party: string | null; total: number; paid: number; balance: number; due: number; status: string; kind: string; lines: string | null };
@@ -33,7 +35,7 @@ export default async function BillList({ title, kinds, base, newHref, sp, tabs }
   const page = Math.max(1, Number(sp.p) || 1);
 
   const where = sql`t.kind::text in ${sql(useKinds)} and t.txn_date between ${from} and ${to}
-      ${q ? sql`and (p.name ilike ${"%" + q + "%"} or t.number ilike ${"%" + q + "%"})` : sql``}
+      ${q ? sql`and (p.name ilike ${"%" + q + "%"} or t.number ilike ${"%" + q + "%"} ${/^\d+(\.\d+)?$/.test(q.replace(/,/g, "")) ? sql`or t.total = ${Number(q.replace(/,/g, ""))}` : sql``})` : sql``}
       ${status === "due" ? sql`and coalesce(d.due,0) > 0.5 and t.status<>'cancelled'` : status === "cancelled" ? sql`and t.status='cancelled'` : sql`and t.status<>'cancelled'`}`;
 
   // Rows and totals in ONE database trip. Each row works out its own unpaid amount only for the 50 shown;
@@ -65,7 +67,8 @@ export default async function BillList({ title, kinds, base, newHref, sp, tabs }
           {tab ? <input type="hidden" name="tab" value={tab.id} /> : null}
           <Field label="From" className="sm:w-[160px]"><input type="date" name="from" defaultValue={from} className={inputCls} /></Field>
           <Field label="To" className="sm:w-[160px]"><input type="date" name="to" defaultValue={to} className={inputCls} /></Field>
-          <Field label="Party or number" className="col-span-2 sm:min-w-[200px] sm:flex-1"><input name="q" defaultValue={q} placeholder="Search" className={inputCls} /></Field>
+          {q ? <input type="hidden" name="q" value={q} /> : null}
+          <div className="col-span-2 sm:min-w-[220px] sm:flex-1"><span className="mb-1.5 block text-[13px] font-semibold text-[#475569]">Party, number or amount</span><Suspense fallback={null}><LiveSearch placeholder="Type to search" /></Suspense></div>
           <Field label="Show" className="sm:w-[170px]">
             <select name="status" defaultValue={status} className={inputCls}><option value="">All</option><option value="due">Unpaid only</option><option value="cancelled">Cancelled</option></select>
           </Field>

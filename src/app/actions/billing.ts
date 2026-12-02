@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { audit, sql } from "@/lib/db";
 import { requireOwner, requireSession } from "@/lib/auth";
-import { computeTotals, type BillInput } from "@/lib/billing";
+import { computeTotals, unitFactor, type BillInput } from "@/lib/billing";
 import { r2 } from "@/lib/format";
 
 type Result = { ok: true; id: number } | { ok: false; error: string };
@@ -50,28 +50,40 @@ export async function saveBill(input: BillInput): Promise<Result> {
         txnId = row.id;
       }
       const ids = lines.map((l) => l.itemId);
-      const units = await tx<{ id: number; unit: string }[]>`select id, unit from items where id in ${tx(ids)}`;
-      const unitOf = new Map(units.map((u) => [u.id, u.unit]));
-      const rows = lines.map((l, i) => ({
-        txn_id: txnId, position: i, item_id: l.itemId, qty: l.qty, unit: l.unit || unitOf.get(l.itemId) || "Pcs",
-        rate: l.rate, amount: r2(l.qty * l.rate),
-      }));
-      await tx`insert into txn_lines ${tx(rows, "txn_id", "position", "item_id", "qty", "unit", "rate", "amount")}`;
+      const units = await tx<{ id: number; unit: string; altUnit: string | null; altFactor: number | null }[]>`
+        select id, unit, nullif(alt_unit,'') "altUnit", alt_factor "altFactor" from items where id in ${tx(ids)}`;
+      const itemOf = new Map(units.map((u) => [u.id, u]));
+      const rows = lines.map((l, i) => {
+        const it = itemOf.get(l.itemId);
+        const factor = it ? unitFactor(it, l.unit) : 1;
+        return {
+          txn_id: txnId, position: i, item_id: l.itemId, qty: l.qty, unit: factor !== 1 ? it!.altUnit! : it?.unit || "Pcs",
+          rate: l.rate, amount: r2(l.qty * l.rate), factor,
+        };
+      });
+      const baseRate = (l: (typeof lines)[number]) => { const it = itemOf.get(l.itemId); const f = it ? unitFactor(it, l.unit) : 1; return r2(l.rate / f); };
+      await tx`insert into txn_lines ${tx(rows, "txn_id", "position", "item_id", "qty", "unit", "rate", "amount", "factor")}`;
       if (paid > 0) await tx`insert into txn_payments (txn_id, mode, amount) values (${txnId}, ${input.mode}, ${paid})`;
 
       // A purchase sets what each item now costs, which is what the profit report uses.
       if (input.kind === "purchase") {
-        for (const l of lines) if (l.rate > 0) await tx`update items set purchase_price=${l.rate} where id=${l.itemId}`;
+        for (const l of lines) {
+          if (!(l.rate > 0)) continue;
+          const cost = baseRate(l);
+          const [chg] = await tx<{ id: number }[]>`update items set purchase_price=${cost} where id=${l.itemId} and purchase_price is distinct from ${cost} returning id`;
+          if (chg) await tx`insert into item_price_history (item_id, sale_price, purchase_price, changed_by, note)
+                            select id, sale_price, purchase_price, ${s.name}, 'Cost from purchase' from items where id=${l.itemId}`;
+        }
       }
 
       // Remember this party's rate so the next bill fills in automatically.
       if (input.partyId && (input.kind === "sale" || input.kind === "purchase")) {
         for (const l of lines) {
           if (input.kind === "sale") {
-            await tx`insert into party_item_rates (party_id, item_id, sale_rate) values (${input.partyId}, ${l.itemId}, ${l.rate})
+            await tx`insert into party_item_rates (party_id, item_id, sale_rate) values (${input.partyId}, ${l.itemId}, ${baseRate(l)})
                      on conflict (party_id, item_id) do update set sale_rate=excluded.sale_rate, updated_at=now()`;
           } else {
-            await tx`insert into party_item_rates (party_id, item_id, purchase_rate) values (${input.partyId}, ${l.itemId}, ${l.rate})
+            await tx`insert into party_item_rates (party_id, item_id, purchase_rate) values (${input.partyId}, ${l.itemId}, ${baseRate(l)})
                      on conflict (party_id, item_id) do update set purchase_rate=excluded.purchase_rate, updated_at=now()`;
           }
         }

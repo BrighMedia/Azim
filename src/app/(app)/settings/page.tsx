@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireOwner } from "@/lib/auth";
 import { sql } from "@/lib/db";
-import { createStaff, saveShop, setStaffActive } from "@/app/actions/settings";
+import { backupNow, createStaff, saveShop, setStaffActive } from "@/app/actions/settings";
 import { loadShop } from "@/lib/billdata";
 import { Btn, Card, CardTitle, Chip, Field, inputCls, Notice, PageHeader } from "@/components/ui";
 
@@ -10,6 +10,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const sp = await searchParams;
   const shop = await loadShop();
   const staff = await sql<{ user_id: string; name: string; role: string; active: boolean }[]>`select user_id, name, role, active from staff order by created_at`;
+  const backups = await sql<{ id: number; at: string; kind: string; bytes: number }[]>`
+    select id, to_char(created_at at time zone 'Asia/Kolkata', 'DD Mon YYYY, HH24:MI') at, kind, bytes from backups order by created_at desc limit 30`;
   const log = await sql<{ at: string; actor: string; action: string; entity: string; entity_id: string }[]>`
     select to_char(at at time zone 'Asia/Kolkata', 'DD Mon HH24:MI') at, actor, action, entity, entity_id from audit_log order by id desc limit 25`;
   return (
@@ -51,8 +53,21 @@ export default async function Settings({ searchParams }: { searchParams: Promise
       </div>
       <Card>
         <CardTitle>Backup</CardTitle>
-        <p className="mb-3 text-[#475569]">Your free database plan keeps no backups of its own. Download a copy of everything now and then, and keep it somewhere safe (a drive or your email). It is a single small file.</p>
-        <a href="/api/backup" className="inline-flex min-h-11 items-center rounded-xl bg-brand px-5 font-semibold text-white no-underline">Download full backup</a>
+        <p className="mb-3 text-[#475569]">A full copy of everything is saved automatically every night at about 9 pm (the newest 30 are kept). Download one now and then and keep it on your computer or Google Drive as well.</p>
+        <div className="mb-4 flex flex-wrap gap-2.5">
+          <a href="/api/backup" className="inline-flex min-h-11 items-center rounded-xl bg-brand px-5 font-semibold text-white no-underline">Download a backup now</a>
+          <form action={backupNow}><button className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-brand bg-white px-5 font-semibold text-brand">Save a backup now</button></form>
+        </div>
+        {backups.length ? (
+          <div className="overflow-hidden rounded-xl border border-line">
+            {backups.map((b) => (
+              <div key={b.id} className="flex min-h-12 items-center justify-between gap-3 border-b border-[#F1F4F9] px-4 last:border-0">
+                <span><b className="font-semibold">{b.at}</b> <span className="text-[13px] text-muted">· {b.kind === "auto" ? "nightly" : "saved by hand"} · {(b.bytes / 1024).toFixed(0)} KB</span></span>
+                <a href={`/api/backup/${b.id}`} className="text-[14px] font-semibold">Download</a>
+              </div>
+            ))}
+          </div>
+        ) : <p className="text-[13px] text-muted">No automatic backup yet. The first one runs tonight.</p>}
       </Card>
       <Card>
         <CardTitle>Recent activity</CardTitle>

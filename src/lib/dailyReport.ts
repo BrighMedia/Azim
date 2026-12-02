@@ -20,7 +20,7 @@ export async function buildDailyReport(date: string) {
     sql<{ collect: number; pay: number }[]>`
       select coalesce(sum(balance) filter (where balance>0),0) collect, coalesce(-sum(balance) filter (where balance<0),0) pay from v_party_balance`.then((r) => r[0]),
     sql<{ name: string; qty: number; unit: string; amount: number }[]>`
-      select i.name, sum(l.qty) qty, i.unit, sum(l.amount) amount from txn_lines l join transactions t on t.id=l.txn_id join items i on i.id=l.item_id
+      select i.name, sum(l.qty * l.factor) qty, i.unit, sum(l.amount) amount from txn_lines l join transactions t on t.id=l.txn_id join items i on i.id=l.item_id
       where t.kind='sale' and t.status<>'cancelled' and t.txn_date=${date} group by i.id, i.name, i.unit order by amount desc limit 3`,
     sql<{ n: number }[]>`
       select count(*)::int n from v_item_stock s join items i on i.id=s.item_id where i.active and i.item_type='product' and s.stock<0`.then((r) => r[0]),

@@ -56,3 +56,12 @@ export async function setStaffActive(fd: FormData) {
   await audit(s.name, active ? "activate" : "deactivate", "staff", id);
   revalidatePath("/settings");
 }
+
+/** Save a backup into the database right now (same as the nightly one). */
+export async function backupNow() {
+  const s = await requireOwner();
+  const { storeBackup } = await import("@/lib/backup");
+  const b = await storeBackup("manual");
+  await audit(s.name, "backup", "system", b.id, { bytes: b.bytes });
+  revalidatePath("/settings");
+}

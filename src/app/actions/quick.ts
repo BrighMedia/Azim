@@ -62,18 +62,6 @@ export async function setStock(input: { itemId: number; qty: number | string }):
   return { ok: true };
 }
 
-/** Sale rate and cost price, edited in place. Cost prices are owner-only. */
-export async function updatePrices(input: { itemId: number; sale?: number | string | null; cost?: number | string | null }): Promise<R> {
-  const s = await requireSession();
-  if (!input.itemId) return { ok: false, error: "No item." };
-  if (input.cost !== undefined && input.cost !== null && s.role !== "owner") return { ok: false, error: "Only the owner can change cost prices." };
-  if (input.sale !== undefined && input.sale !== null) await sql`update items set sale_price=${amt(input.sale)} where id=${input.itemId}`;
-  if (input.cost !== undefined && input.cost !== null) await sql`update items set purchase_price=${amt(input.cost)} where id=${input.itemId}`;
-  await audit(s.name, "update_prices", "item", input.itemId, { sale: input.sale ?? null, cost: input.cost ?? null });
-  revalidatePath("/", "layout");
-  return { ok: true };
-}
-
 /** Phone, address and credit limit, edited inside the party panel. */
 export async function updatePartyQuick(input: { id: number; phone?: string; address?: string; creditLimit?: string | number | null }): Promise<R> {
   const s = await requireSession();

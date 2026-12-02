@@ -3,13 +3,15 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import PrintActions from "./PrintActions";
+import DuesActions from "./DuesActions";
 import { Chip, Icon, LinkBtn } from "./ui";
 import type { ReceiptData } from "@/lib/billing";
 import { saleStatus } from "@/lib/billing";
 import { dmy, inr, inr2, KIND_LABEL, num } from "@/lib/format";
 import { remindText, waLink } from "@/lib/whatsapp";
 import { cancelTxn } from "@/app/actions/billing";
-import { quickAdjust, recordPayment, setStock, updatePartyQuick, updatePrices } from "@/app/actions/quick";
+import { quickAdjust, recordPayment, setStock, updatePartyQuick } from "@/app/actions/quick";
+import { setItemPrices } from "@/app/actions/stock";
 
 // Every estimate, party and item opens in a side panel (full screen on a phone). What the list already knows shows at once;
 // the rest arrives a moment later and is remembered for a minute, so the second tap is instant. Payments, stock changes and
@@ -25,10 +27,12 @@ type PartyData = {
   id: number; name: string; phone: string | null; address: string | null; credit_limit: number | null; balance: number; entries: number; oldest: string | null;
   ledger: Led[]; bills: { id: number; number: string | null; txn_date: string; total: number; due: number; age: number }[];
   payments: { id: number; kind: string; number: string | null; txn_date: string; amount: number; note: string | null; mode: string | null }[]; shop: string; owner: boolean;
+  shopInfo: import("@/lib/billing").ShopInfo;
 };
 type ItemData = {
   id: number; name: string; unit: string; sale_price: number; purchase_price: number | null; min_stock: number; stock: number; owner: boolean;
   moves: { mdate: string; qty: number; source: string; ref: string | null; party: string | null }[]; rates: { name: string; sale_rate: number }[];
+  history: { sale_price: number; purchase_price: number | null; changed_on: string; changed_by: string | null; note: string | null }[];
 };
 
 const TTL = 60_000;
@@ -327,6 +331,12 @@ function PartyPanel({ target, onClose, closeRef }: PanelProps) {
             : <button type="button" onClick={() => setTab("details")} className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-line bg-white text-[14px] font-semibold text-[#334155]">{d.phone ? "Nothing to remind" : "Add phone number"}</button>}
           <LinkBtn href={`/statement/${d.id}`} variant="ghost" target="_blank" className="min-h-11">Statement PDF</LinkBtn>
         </div>
+        {bal > 0.5 ? (
+          <div className="mx-5 mt-4 rounded-2xl border border-line bg-[#F8FAFC] p-3.5">
+            <div className="mb-2.5 flex items-baseline justify-between"><span className="text-[14px] font-bold">Total to pay: <span className="tnum text-danger">{inr(bal)}</span></span><span className="text-[12px] text-muted">{d.bills.length} unpaid bills</span></div>
+            <DuesActions partyId={d.id} data={d} compact />
+          </div>
+        ) : null}
         {payOpen ? <div className="px-5 pt-4"><PaymentForm partyId={d.id} defaultAmount={Math.abs(bal)} dir={supplier ? "out" : "in"} onSaved={after} owner={d.owner} /></div> : null}
         {d.credit_limit && bal > d.credit_limit ? <div className="mx-5 mt-4 rounded-xl border border-danger/30 bg-danger-soft px-4 py-2.5 text-[13px] font-semibold text-danger">Over the credit limit of {inr(d.credit_limit)}</div> : null}
         <div className="mt-4"><Tabs value={tab} onChange={setTab} tabs={[{ id: "bills", label: `Unpaid bills (${d.bills.length})` }, { id: "payments", label: "Payments" }, { id: "statement", label: "Statement" }, { id: "details", label: "Details" }]} /></div>
@@ -399,7 +409,7 @@ const SRC: Record<string, string> = { sale: "Sale", purchase: "Purchase", sale_r
 function ItemPanel({ target, onClose, closeRef }: PanelProps) {
   const { data: d, error, reload } = useData<ItemData>("item", target.id);
   const after = useAfterSave(reload);
-  const [tab, setTab] = useState<"history" | "rates">("history");
+  const [tab, setTab] = useState<"history" | "rates" | "prices">("history");
   const s = target.summary;
   const head = (
     <div className="flex items-start gap-3 border-b border-line px-5 py-4">
@@ -421,13 +431,18 @@ function ItemPanel({ target, onClose, closeRef }: PanelProps) {
         <StockChange d={d} onSaved={after} />
         <PriceEdit d={d} onSaved={after} />
         <div>
-          <Tabs value={tab} onChange={setTab} tabs={[{ id: "history", label: "History" }, { id: "rates", label: `Rates by party (${d.rates.length})` }]} />
+          <Tabs value={tab} onChange={setTab} tabs={[{ id: "history", label: "Stock history" }, { id: "prices", label: "Price history" }, { id: "rates", label: `Party rates (${d.rates.length})` }]} />
           {tab === "history" ? d.moves.map((m, i) => (
             <div key={i} className="flex min-h-14 items-center justify-between gap-3 border-b border-[#F1F4F9]">
               <span className="flex min-w-0 flex-col"><span className="truncate font-medium">{SRC[m.source] ?? m.source}{m.ref && !["count", "add", "reduce", "opening"].includes(m.source) ? ` ${m.ref}` : ""}{m.party ? ` · ${m.party}` : ""}</span><span className="text-[12px] text-muted">{dmy(m.mdate)}{["count", "add", "reduce"].includes(m.source) && m.ref ? ` · ${m.ref}` : ""}</span></span>
               <span className={`tnum shrink-0 font-bold ${m.qty < 0 ? "text-danger" : "text-ok"}`}>{m.qty > 0 ? "+" : ""}{num(m.qty)}</span>
             </div>
-          )) : d.rates.length === 0 ? <div className="py-6 text-center text-muted">No party-specific rates yet.</div> : d.rates.map((r, i) => (
+          )) : tab === "prices" ? (d.history.length === 0 ? <div className="py-6 text-center text-muted">No price changes yet.</div> : d.history.map((h, i) => (
+            <div key={i} className="flex min-h-14 items-center justify-between gap-3 border-b border-[#F1F4F9]">
+              <span className="flex min-w-0 flex-col"><span className="font-medium">{dmy(h.changed_on)}</span><span className="truncate text-[12px] text-muted">{h.note ?? ""}{h.changed_by ? ` · ${h.changed_by}` : ""}</span></span>
+              <span className="flex flex-col items-end"><span className="tnum font-bold">{inr(h.sale_price)}</span>{h.purchase_price !== null ? <span className="tnum text-[12px] text-muted">cost {inr(h.purchase_price)}</span> : null}</span>
+            </div>
+          ))) : d.rates.length === 0 ? <div className="py-6 text-center text-muted">No party-specific rates yet.</div> : d.rates.map((r, i) => (
             <div key={i} className="flex min-h-12 items-center justify-between border-b border-[#F1F4F9]"><span className="font-medium">{r.name}</span><span className="tnum font-bold">{inr(r.sale_rate)}</span></div>
           ))}
         </div>
@@ -471,9 +486,9 @@ function PriceEdit({ d, onSaved }: { d: ItemData; onSaved: () => void }) {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const save = async () => {
     setBusy(true); setMsg(null);
-    const r = await updatePrices({ itemId: d.id, sale, cost: d.owner ? cost : null });
+    const r = await setItemPrices({ itemId: d.id, sale, cost: d.owner ? cost : null });
     setBusy(false);
-    setMsg(r.ok ? { ok: true, text: "Prices saved." } : { ok: false, text: r.error });
+    setMsg(r.ok ? { ok: true, text: r.changed ? "Prices saved. New bills use them from now on." : "No change." } : { ok: false, text: r.error });
     if (r.ok) onSaved();
   };
   const empty = "border-[#FDBA74] bg-warn-bg";

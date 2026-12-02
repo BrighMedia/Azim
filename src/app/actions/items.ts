@@ -15,10 +15,19 @@ export async function saveItem(fd: FormData) {
   if (!name) redirect(id ? `/items/${id}/edit?error=1` : "/items/new?error=1");
   const vals = { name, code: txt(fd.get("code")), unit: txt(fd.get("unit")) ?? "Pcs", sale_price: n(fd.get("sale_price")), purchase_price: n(fd.get("purchase_price")),
     min_stock: n(fd.get("min_stock")), item_type: fd.get("item_type") === "service" ? "service" : "product", active: fd.get("active") !== "off", note: txt(fd.get("note")) };
+  const altUnit = txt(fd.get("alt_unit"));
+  const convN = n(fd.get("conv_n"));
+  const altFactor = altUnit && altUnit !== vals.unit && convN > 0 ? (fd.get("conv_dir") === "alt_has" ? convN : 1 / convN) : null;
+  const all = { ...vals, alt_unit: altFactor ? altUnit : null, alt_factor: altFactor };
   let iid = id;
-  if (id) await sql`update items set ${sql(vals)} where id=${id}`;
-  else {
-    [{ id: iid }] = await sql<{ id: number }[]>`insert into items ${sql(vals)} returning id`;
+  if (id) {
+    const [cur] = await sql<{ sale_price: number; purchase_price: number }[]>`select sale_price, purchase_price from items where id=${id}`;
+    const priceChanged = cur && (Number(cur.sale_price) !== vals.sale_price || Number(cur.purchase_price) !== vals.purchase_price);
+    await sql`update items set ${sql(all)} ${cur && Number(cur.sale_price) !== vals.sale_price ? sql`, price_updated_at = now()` : sql``} where id=${id}`;
+    if (priceChanged) await sql`insert into item_price_history (item_id, sale_price, purchase_price, changed_by, note) values (${id}, ${vals.sale_price}, ${vals.purchase_price}, ${s.name}, 'Edited on the item page')`;
+  } else {
+    [{ id: iid }] = await sql<{ id: number }[]>`insert into items ${sql(all)} returning id`;
+    await sql`insert into item_price_history (item_id, sale_price, purchase_price, changed_by, note) values (${iid}, ${vals.sale_price}, ${vals.purchase_price}, ${s.name}, 'New item')`;
     const open = n(fd.get("opening"));
     if (open) await sql`insert into stock_adjustments (item_id, adj_date, qty, kind, created_by) values (${iid}, ${todayIST()}, ${open}, 'opening', ${s.name})`;
   }
@@ -97,7 +106,9 @@ export async function saveCosts(fd: FormData) {
   const entries = [...fd.entries()].filter(([k, v]) => k.startsWith("c_") && Number(String(v).replace(/,/g, "")) > 0);
   await sql.begin(async (tx) => {
     for (const [k, v] of entries) {
-      await tx`update items set purchase_price=${Number(String(v).replace(/,/g, ""))} where id=${Number(k.slice(2))}`;
+      const id = Number(k.slice(2)); const cost = Number(String(v).replace(/,/g, ""));
+      await tx`update items set purchase_price=${cost} where id=${id}`;
+      await tx`insert into item_price_history (item_id, sale_price, purchase_price, changed_by, note) select id, sale_price, purchase_price, ${s.name}, 'Cost from the profit report' from items where id=${id}`;
     }
   });
   await audit(s.name, "set_costs", "item", "many", { items: entries.length });

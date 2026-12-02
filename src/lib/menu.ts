@@ -8,6 +8,7 @@ export function menuFor(owner: boolean): NavItem[] {
     { href: "/payments", label: "Payments", icon: "arrows", group: "Daily" },
     { href: "/parties", label: "Parties", icon: "users", group: "Daily" },
     { href: "/items", label: "Stock", icon: "box", group: "Daily" },
+    { href: "/price-list", label: "Price list", icon: "tag", group: "Daily" },
     ...(owner ? [
       { href: "/purchases", label: "Purchases", icon: "bag", group: "Office" },
       { href: "/expenses", label: "Expenses", icon: "wallet", group: "Office" },

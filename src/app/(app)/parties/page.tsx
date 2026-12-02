@@ -7,6 +7,8 @@ import { Btn, Card, Chip, Empty, Icon, inputCls, LinkBtn, PageHeader, Table, td,
 const AV = ["from-brand to-[#3B82F6]", "from-money to-[#34D399]", "from-buy to-[#FB923C]", "from-plum to-[#A78BFA]", "from-[#475569] to-[#94A3B8]"];
 const ini = (n: string) => n.replace(/[^A-Za-z ]/g, "").split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";
 import Pager from "@/components/Pager";
+import LiveSearch from "@/components/LiveSearch";
+import { Suspense } from "react";
 import { QuickLink } from "@/components/QuickView";
 
 type Row = { id: number; name: string; phone: string | null; balance: number; last: string | null };
@@ -40,16 +42,14 @@ export default async function Parties({ searchParams }: { searchParams: Promise<
     <div>
       <PageHeader title="Parties" sub={`${counts.collect} owe you ${inr(counts.collect_sum)}${s.role === "owner" ? ` · you owe ${counts.pay} suppliers ${inr(counts.pay_sum)}` : ""}`} actions={<LinkBtn href="/parties/new"><Icon name="plus" size={16} />Add party</LinkBtn>} />
       <Card className="mb-4">
-        <form action="/parties" className="flex flex-wrap items-center gap-3">
-          <input type="hidden" name="tab" value={tab} />
-          <input name="q" defaultValue={q} placeholder="Search by name or phone" aria-label="Search parties" className={`${inputCls} max-w-[360px]`} />
-          <Btn type="submit" variant="outline">Search</Btn>
+        <div className="flex flex-wrap items-center gap-3">
+          <Suspense fallback={null}><LiveSearch placeholder="Type a name or phone number" className="w-full max-w-[400px]" /></Suspense>
           <div className="ml-auto inline-flex gap-0.5 rounded-xl bg-[#E9EEF5] p-1">
             {tabs.map(([id, label]) => (
               <Link key={id} href={`/parties?tab=${id}${q ? `&q=${encodeURIComponent(q)}` : ""}`} className={`inline-flex min-h-10 items-center rounded-[9px] px-3.5 no-underline ${tab === id ? "bg-white font-semibold text-ink" : "font-medium text-[#475569]"}`}>{label}</Link>
             ))}
           </div>
-        </form>
+        </div>
         {tab === "collect" ? <div className="mt-3 text-[13px] text-muted">Total to collect: <b className="text-ink">{inr(collect)}</b></div> : null}
       </Card>
       {rows.length === 0 ? <Card><Empty>No parties match.</Empty></Card> : (

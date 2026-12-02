@@ -48,18 +48,20 @@ export async function GET(_req: Request, ctx: { params: Promise<{ kind: string; 
       getShop(),
     ]);
     if (!row.p) return no(404, "Not found.");
-    return ok({ ...row.p, balance: Math.round(row.balance * 100) / 100, entries: row.n, ledger: row.ledger, bills: row.bills, payments: row.payments, oldest: row.oldest, shop: shop.name, owner });
+    return ok({ ...row.p, balance: Math.round(row.balance * 100) / 100, entries: row.n, ledger: row.ledger, bills: row.bills, payments: row.payments, oldest: row.oldest, shop: shop.name, shopInfo: shop, owner });
   }
 
   if (kind === "item") {
-    const [row] = await sql<{ i: { id: number; name: string; unit: string; sale_price: number; purchase_price: number; min_stock: number; stock: number } | null; moves: unknown[]; rates: unknown[] }[]>`
+    const [row] = await sql<{ i: { id: number; name: string; unit: string; sale_price: number; purchase_price: number; min_stock: number; stock: number } | null; moves: unknown[]; rates: unknown[]; history: unknown[] }[]>`
       select (select row_to_json(x) from (select i.id, i.name, i.unit, i.sale_price, i.purchase_price, i.min_stock, s.stock from items i join v_item_stock s on s.item_id=i.id where i.id=${id}) x) i,
         coalesce((select json_agg(m) from (select m.mdate, m.qty, m.source, m.ref, p.name party from v_stock_movements m left join transactions t on t.id=m.txn_id left join parties p on p.id=t.party_id
           where m.item_id=${id} order by m.mdate desc, m.txn_id desc nulls last, m.adj_id desc nulls last limit 25) m), '[]'::json) moves,
         coalesce((select json_agg(r) from (select p.name, r.sale_rate from party_item_rates r join parties p on p.id=r.party_id
-          where r.item_id=${id} and r.sale_rate > 0 order by r.updated_at desc nulls last limit 12) r), '[]'::json) rates`;
+          where r.item_id=${id} and r.sale_rate > 0 order by r.updated_at desc nulls last limit 12) r), '[]'::json) rates,
+        coalesce((select json_agg(h) from (select sale_price, purchase_price, to_char(changed_at at time zone 'Asia/Kolkata', 'YYYY-MM-DD') changed_on, changed_by, note
+          from item_price_history where item_id=${id} order by changed_at desc, id desc limit 15) h), '[]'::json) history`;
     if (!row.i) return no(404, "Not found.");
-    return ok({ ...row.i, purchase_price: owner ? row.i.purchase_price : null, moves: row.moves, rates: row.rates, owner });
+    return ok({ ...row.i, purchase_price: owner ? row.i.purchase_price : null, moves: row.moves, rates: row.rates, history: owner ? row.history : (row.history as { purchase_price: number }[]).map((h) => ({ ...h, purchase_price: null })), owner });
   }
 
   return no(404, "Not found.");

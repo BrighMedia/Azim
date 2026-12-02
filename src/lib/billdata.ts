@@ -18,18 +18,21 @@ export async function loadBillFormData(kind: "sale" | "purchase" | "purchase_ord
   // One round trip, not six: everything the form needs is fetched side by side.
   const [items, parties, explicit, last, counter, shop] = await Promise.all([
     sql<ItemOpt[]>`
-      select i.id, i.name, i.unit, i.sale_price "salePrice", i.purchase_price "purchasePrice", s.stock
+      select i.id, i.name, i.unit, i.sale_price "salePrice", i.purchase_price "purchasePrice", s.stock,
+        nullif(i.alt_unit,'') "altUnit", i.alt_factor "altFactor"
       from items i join v_item_stock s on s.item_id=i.id
       where i.active and i.item_type='product' order by i.name`,
     sql<PartyOpt[]>`
       select p.id, p.name, b.balance, nullif(p.phone,'') phone, p.credit_limit "creditLimit"
       from parties p join v_party_balance b on b.party_id=p.id where p.active order by p.name`,
     sql<{ p: number; i: number; r: number }[]>`
-      select party_id p, item_id i, ${col} r from party_item_rates where ${col} > 0`,
+      select r.party_id p, r.item_id i, r.${col} r from party_item_rates r join items i on i.id=r.item_id
+      where r.${col} > 0 and (i.price_updated_at is null or r.updated_at > i.price_updated_at)`,
     sql<{ p: number; i: number; r: number }[]>`
-      select distinct on (t.party_id, l.item_id) t.party_id p, l.item_id i, l.rate r
-      from txn_lines l join transactions t on t.id=l.txn_id
+      select distinct on (t.party_id, l.item_id) t.party_id p, l.item_id i, round(l.rate / nullif(l.factor, 0), 2) r
+      from txn_lines l join transactions t on t.id=l.txn_id join items it on it.id=l.item_id
       where t.kind=${lastKind}::txn_kind and t.status<>'cancelled' and t.party_id is not null and l.rate>0
+        and (it.price_updated_at is null or t.created_at > it.price_updated_at)
       order by t.party_id, l.item_id, t.txn_date desc, t.id desc`,
     kind === "sale"
       ? sql<{ n: string }[]>`

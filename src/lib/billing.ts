@@ -3,6 +3,11 @@ import { r2 } from "./format";
 export type BillKind = "sale" | "purchase" | "purchase_order" | "sale_return" | "purchase_return";
 export type PayMode = "cash" | "upi" | "cheque";
 export type BillLine = { itemId: number; qty: number; rate: number; unit?: string | null };
+
+/** Stock units in one unit of the line: 1 for the item's own unit, alt_factor for its second unit. */
+export function unitFactor(item: { unit: string; altUnit?: string | null; altFactor?: number | null }, unit?: string | null): number {
+  return unit && item.altUnit && unit === item.altUnit && item.altFactor && item.altFactor > 0 ? Number(item.altFactor) : 1;
+}
 export type BillInput = {
   kind: BillKind;
   id?: number;

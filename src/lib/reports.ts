@@ -14,7 +14,7 @@ export async function runReport(id: string, from: string, to: string): Promise<R
   switch (id) {
     case "sales_items": {
       const rows = (await sql`
-        select i.name item, i.unit, sum(l.qty) qty, sum(l.amount) amount, round(sum(l.amount)/nullif(sum(l.qty),0),2) avg_rate, count(distinct t.id) bills
+        select i.name item, i.unit, sum(l.qty * l.factor) qty, sum(l.amount) amount, round(sum(l.amount)/nullif(sum(l.qty * l.factor),0),2) avg_rate, count(distinct t.id) bills
         from txn_lines l join transactions t on t.id=l.txn_id join items i on i.id=l.item_id
         where t.kind='sale' and t.status<>'cancelled' and t.txn_date between ${from} and ${to}
         group by i.id, i.name, i.unit order by amount desc`) as unknown as Rows;
@@ -22,7 +22,7 @@ export async function runReport(id: string, from: string, to: string): Promise<R
     }
     case "purchases_items": {
       const rows = (await sql`
-        select i.name item, i.unit, sum(l.qty) qty, sum(l.amount) amount, round(sum(l.amount)/nullif(sum(l.qty),0),2) avg_rate
+        select i.name item, i.unit, sum(l.qty * l.factor) qty, sum(l.amount) amount, round(sum(l.amount)/nullif(sum(l.qty * l.factor),0),2) avg_rate
         from txn_lines l join transactions t on t.id=l.txn_id join items i on i.id=l.item_id
         where t.kind='purchase' and t.status<>'cancelled' and t.txn_date between ${from} and ${to}
         group by i.id, i.name, i.unit order by amount desc`) as unknown as Rows;

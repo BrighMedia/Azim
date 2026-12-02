@@ -5,18 +5,18 @@ import Combo, { type ComboOption } from "./Combo";
 import { Receipt80 } from "./ReceiptView";
 import { Btn, Card, CardTitle, Chip, Icon, inputCls, labelCls, Notice } from "./ui";
 import { saveBill } from "@/app/actions/billing";
-import { BILL_TITLES, computeTotals, type BillKind, type PayMode, type ReceiptData, type ShopInfo } from "@/lib/billing";
+import { BILL_TITLES, computeTotals, unitFactor, type BillKind, type PayMode, type ReceiptData, type ShopInfo } from "@/lib/billing";
 import { inr, inr2, num, r2 } from "@/lib/format";
 
-export type ItemOpt = { id: number; name: string; unit: string; salePrice: number; purchasePrice: number; stock: number };
+export type ItemOpt = { id: number; name: string; unit: string; salePrice: number; purchasePrice: number; stock: number; altUnit?: string | null; altFactor?: number | null };
 export type PartyOpt = { id: number; name: string; balance: number; phone: string | null; creditLimit?: number | null };
-type Line = { key: number; itemId: number; qty: string; rate: string; source: "item" | "party" | "manual" };
+type Line = { key: number; itemId: number; qty: string; rate: string; unit: string; source: "item" | "party" | "manual" };
 export type BillInitial = {
-  id: number; number: string; date: string; partyId: number | null; lines: { itemId: number; qty: number; rate: number }[];
+  id: number; number: string; date: string; partyId: number | null; lines: { itemId: number; qty: number; rate: number; unit?: string | null }[];
   extraCharge: number; extraName: string; received: number; mode: PayMode; note: string; ownEffect: number;
 };
 /** A bill to copy into a new one (Duplicate): same party, items and rates, new number and today's date. */
-export type BillCopy = { partyId: number | null; lines: { itemId: number; qty: number; rate: number }[]; extraCharge: number; extraName: string; note: string; from: string };
+export type BillCopy = { partyId: number | null; lines: { itemId: number; qty: number; rate: number; unit?: string | null }[]; extraCharge: number; extraName: string; note: string; from: string };
 
 const MODES: { id: PayMode; label: string }[] = [{ id: "cash", label: "Cash" }, { id: "upi", label: "UPI" }, { id: "cheque", label: "Cheque" }];
 const initials = (n: string) => n.replace(/[^A-Za-z ]/g, "").split(" ").filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("") || "?";
@@ -42,7 +42,10 @@ export default function BillForm({
   const [partyText, setPartyText] = useState("");
   const [date, setDate] = useState(initial?.date ?? today);
   const [lines, setLines] = useState<Line[]>(() =>
-    (start?.lines ?? []).filter((l) => itemById.has(l.itemId)).map((l, i) => ({ key: i, itemId: l.itemId, qty: String(l.qty), rate: String(l.rate), source: "manual" as const })),
+    (start?.lines ?? []).filter((l) => itemById.has(l.itemId)).map((l, i) => {
+      const it = itemById.get(l.itemId)!;
+      return { key: i, itemId: l.itemId, qty: String(l.qty), rate: String(l.rate), unit: l.unit && l.unit === it.altUnit ? it.altUnit : it.unit, source: "manual" as const };
+    }),
   );
   const [search, setSearch] = useState("");
   const [extra, setExtra] = useState(String(start?.extraCharge || ""));
@@ -75,18 +78,25 @@ export default function BillForm({
   function pickParty(o: ComboOption) {
     setPartyId(o.id);
     setPartyText("");
-    setLines((ls) => ls.map((l) => (l.source !== "manual" ? { ...l, ...(() => { const r = rateFor(l.itemId, o.id); return { rate: String(r.rate || ""), source: r.source }; })() } : l)));
+    setLines((ls) => ls.map((l) => (l.source !== "manual" ? { ...l, ...(() => { const r = rateFor(l.itemId, o.id); const f = unitFactor(itemById.get(l.itemId)!, l.unit); return { rate: r.rate ? String(r2(r.rate * f)) : "", source: r.source }; })() } : l)));
     setTimeout(() => searchRef.current?.focus(), 0);
   }
   function addItem(o: ComboOption) {
     const r = rateFor(o.id, partyId);
     const key = nextKey.current++;
-    setLines((ls) => [...ls, { key, itemId: o.id, qty: "", rate: r.rate ? String(r.rate) : "", source: r.source }]);
+    setLines((ls) => [...ls, { key, itemId: o.id, qty: "", rate: r.rate ? String(r.rate) : "", unit: itemById.get(o.id)!.unit, source: r.source }]);
     setSearch("");
     setTimeout(() => refs.current[`${key}-qty`]?.focus(), 0);
   }
   const update = (key: number, patch: Partial<Line>) => setLines((ls) => ls.map((l) => (l.key === key ? { ...l, ...patch } : l)));
   const removeLine = (key: number) => setLines((ls) => ls.filter((l) => l.key !== key));
+  /** Switch a line between the item's two units; the rate converts with it. */
+  const switchUnit = (l: Line, unit: string) => {
+    const it = itemById.get(l.itemId)!;
+    const from = unitFactor(it, l.unit), to = unitFactor(it, unit);
+    const rate = Number(l.rate) || 0;
+    update(l.key, { unit, rate: rate ? String(r2((rate / from) * to)) : l.rate });
+  };
 
   const partyOptions: ComboOption[] = useMemo(
     () => parties.map((p) => ({ id: p.id, label: p.name, sub: p.phone ?? undefined, right: p.balance > 0.5 ? inr(p.balance) : p.balance < -0.5 ? inr(-p.balance) : undefined, rightNote: p.balance > 0.5 ? "owes you" : p.balance < -0.5 ? "you owe" : undefined })),
@@ -111,7 +121,7 @@ export default function BillForm({
     setBusy(true);
     const res = await saveBill({
       kind, id: initial?.id, date, partyId,
-      lines: filled.map((l) => ({ itemId: l.itemId, qty: Number(l.qty), rate: Number(l.rate) || 0 })),
+      lines: filled.map((l) => ({ itemId: l.itemId, qty: Number(l.qty), rate: Number(l.rate) || 0, unit: l.unit })),
       extraCharge: Number(extra) || 0, extraName, received: paid, mode, note,
     });
     if (!res.ok) { setErr(res.error); setBusy(false); return; }
@@ -130,7 +140,7 @@ export default function BillForm({
 
   const receipt: ReceiptData = {
     shop, title: BILL_TITLES[kind], number: initial?.number ?? nextNumber, date, partyName: party?.name ?? (isSale ? "Cash sale" : "-"),
-    lines: filled.map((l) => ({ name: itemById.get(l.itemId)!.name, qty: Number(l.qty), unit: itemById.get(l.itemId)!.unit, rate: Number(l.rate) || 0, amount: r2(Number(l.qty) * (Number(l.rate) || 0)) })),
+    lines: filled.map((l) => ({ name: itemById.get(l.itemId)!.name, qty: Number(l.qty), unit: l.unit, rate: Number(l.rate) || 0, amount: r2(Number(l.qty) * (Number(l.rate) || 0)) })),
     subtotal: calc.subtotal, extraCharge: Number(extra) || 0, extraName, roundOff: calc.roundOff, total: calc.total, paid, mode: mode.toUpperCase(), balance, prevBalance,
   };
   const enterNext = (e: React.KeyboardEvent, next: () => void) => { if (e.key === "Enter") { e.preventDefault(); next(); } };
@@ -186,7 +196,7 @@ export default function BillForm({
                     <span className="col-span-2 flex min-w-0 flex-col md:col-span-1">
                       <span className="truncate text-[15px] font-semibold">{idx + 1}. {it.name}</span>
                       <span className="flex flex-wrap items-center gap-2 text-[12px] text-muted">
-                        <span className={it.stock < 0 ? "font-semibold text-danger" : ""}>{num(it.stock)} {it.unit} in stock</span>
+                        <span className={it.stock < 0 ? "font-semibold text-danger" : ""}>{num(it.stock)} {it.unit} in stock{it.altUnit && it.altFactor ? ` (${num(r2(it.stock / Number(it.altFactor)))} ${it.altUnit})` : ""}</span>
                         {l.source === "party" ? <span className="rounded-full bg-brand-soft px-2 font-semibold text-brand">party rate</span> : null}
                       </span>
                     </span>
@@ -194,14 +204,18 @@ export default function BillForm({
                       <Icon name="x" size={18} />
                     </button>
                     <label className="flex flex-col md:contents">
-                      <span className="mb-1 text-[12px] text-muted md:hidden">Qty ({it.unit})</span>
+                      <span className="mb-1 text-[12px] text-muted md:hidden">Qty ({l.unit})</span>
                       <input aria-label={`Quantity of ${it.name}`} inputMode="decimal" value={l.qty} ref={(el) => { refs.current[`${l.key}-qty`] = el; }}
                         onChange={(e) => update(l.key, { qty: e.target.value })} onKeyDown={(e) => enterNext(e, () => refs.current[`${l.key}-rate`]?.focus())}
                         className={`${inputCls} h-12 text-right text-[15px] font-semibold`} />
                     </label>
-                    <span className="hidden text-[14px] text-[#334155] md:block">{it.unit}</span>
+                    {it.altUnit ? (
+                      <select aria-label={`Unit of ${it.name}`} value={l.unit} onChange={(e) => switchUnit(l, e.target.value)} className="col-span-2 h-12 rounded-xl border border-[#D8DEE8] bg-white px-2 text-[14px] md:col-span-1">
+                        <option value={it.unit}>{it.unit}</option><option value={it.altUnit}>{it.altUnit}</option>
+                      </select>
+                    ) : <span className="hidden text-[14px] text-[#334155] md:block">{it.unit}</span>}
                     <label className="flex flex-col md:contents">
-                      <span className="mb-1 text-[12px] text-muted md:hidden">Rate</span>
+                      <span className="mb-1 text-[12px] text-muted md:hidden">Rate per {l.unit}</span>
                       <input aria-label={`Rate of ${it.name}`} inputMode="decimal" value={l.rate} ref={(el) => { refs.current[`${l.key}-rate`] = el; }}
                         onChange={(e) => update(l.key, { rate: e.target.value, source: "manual" })}
                         onKeyDown={(e) => enterNext(e, () => searchRef.current?.focus())}

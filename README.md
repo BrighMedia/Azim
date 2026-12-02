@@ -83,6 +83,20 @@ Deploy on Vercel with the same environment variables. Add billing logins from Se
 
 In n8n: Schedule trigger, HTTP Request `GET https://YOUR-DOMAIN/api/daily-report?token=REPORT_TOKEN`, then a WhatsApp node sending `{{$json.text}}`.
 
+## Nightly job: backup and WhatsApp summary
+
+`/api/cron/nightly` runs every night at about 9 pm India time (Vercel Cron in `vercel.json`, or `netlify/functions/nightly.mjs` on Netlify). It saves a full backup inside the database (the newest 30 are listed under Settings › Backup with a Download button) and, when WhatsApp is set up, sends the owner the day's summary.
+
+* Vercel: add `CRON_SECRET` (any long random text) to the project's environment variables. Vercel sends it with each cron call.
+* Netlify: uses the existing `REPORT_TOKEN`.
+* WhatsApp summary (optional): set `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_ID`, `OWNER_WHATSAPP` (e.g. 919876543210) and `WHATSAPP_TEMPLATE`. Create a Utility template in WhatsApp Manager with this body and get it approved:
+  `S.S Tradings daily report for {{1}}. Sales: {{2}}. Money in: {{3}}. Spent: {{4}}. To collect: {{5}}. Note: {{6}}`
+
+## Prices and units
+
+* New prices (Stock › Edit list, Stock › Weekly rates, item panel) apply to bills made after the change. Bills already made never change. A party's remembered rate older than the item's last price change no longer fills in; once that party is billed at a special rate again, that rate is remembered again. Every change is kept in the item's Price history.
+* An item can have a second unit (item page › Second unit), e.g. stock in Bag and sell loose in Kg. Each bill line picks its unit and the rate converts; stock always stays in the first unit.
+
 ## Speed
 
 Every page makes **one** database trip (the home page used to make eighteen), connections are kept for five minutes, the login is checked with the public key built into the app, and a tap shows a progress bar at once. Estimates, parties and items open in a pop-up from the list, and printing uses the data already on screen. The one thing code cannot change is distance: Netlify's free plan runs the server in the US while the database is in Seoul, so each trip costs about a fifth of a second. Run the app in Seoul (Vercel `icn1`, see `vercel.json`) to remove that.

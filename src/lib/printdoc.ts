@@ -1,4 +1,4 @@
-import type { ReceiptData } from "./billing";
+import type { ReceiptData, ShopInfo } from "./billing";
 import { dmy, plain2 } from "./format";
 
 // Prints a receipt straight from the data already on screen: no trip to the server, no waiting.
@@ -73,6 +73,62 @@ export function printNow(r: ReceiptData, fmt: "58" | "80" | "a4") {
     w.print();
     window.focus(); // give the keyboard back to the page (Esc closes the pop-up again)
   };
+  document.body.appendChild(f);
+  setTimeout(() => f.remove(), 180000);
+}
+
+/* ───────────── Statement of dues: every unpaid bill and the total to pay ───────────── */
+
+export type DuesData = {
+  shop: ShopInfo; party: string; phone: string | null; date: string; balance: number;
+  bills: { number: string | null; txn_date: string; total: number; due: number; age: number }[];
+};
+
+export function duesHtml(d: DuesData, fmt: "80" | "a4"): string {
+  const billed = d.bills.reduce((a, b) => a + b.due, 0);
+  const other = Math.round((d.balance - billed) * 100) / 100;
+  const page = fmt === "a4" ? "@page{size:A4;margin:12mm}" : "@page{size:80mm auto;margin:0}";
+  const ageTxt = (n: number) => (n >= 60 ? `${Math.round(n / 30)} mo` : `${n} d`);
+  let body: string;
+  if (fmt === "a4") {
+    const rows = d.bills.map((b, i) => `<tr><td>${i + 1}</td><td class="b">Estimate ${esc(b.number ?? "")}</td><td>${dmy(b.txn_date)}</td><td class="r">${plain2(b.total)}</td><td class="r">${plain2(b.total - b.due)}</td><td class="r b">${plain2(b.due)}</td><td class="r">${ageTxt(b.age)}</td></tr>`).join("");
+    body = `<div class="a">
+      <div class="head"><div><div class="big b">${esc(d.shop.name.toUpperCase())}</div>${d.shop.tagline ? `<div>${esc(d.shop.tagline)}</div>` : ""}${d.shop.address ? `<div>${esc(d.shop.address)}</div>` : ""}${d.shop.phone ? `<div>Phone: ${esc(d.shop.phone)}</div>` : ""}</div>
+      <div class="r"><div class="b" style="font-size:20px">STATEMENT OF DUES</div><div>Date: ${dmy(d.date)}</div></div></div>
+      <p>To: <b style="font-size:15px">${esc(d.party)}</b>${d.phone ? ` · ${esc(d.phone)}` : ""}</p>
+      <table><thead><tr><th>#</th><th>Bill</th><th>Date</th><th class="r">Amount</th><th class="r">Paid</th><th class="r">Unpaid</th><th class="r">Age</th></tr></thead><tbody>${rows || '<tr><td colspan="7">No unpaid bills.</td></tr>'}</tbody></table>
+      <div class="sum">${d.bills.length ? `<div class="row"><span>Unpaid bills (${d.bills.length})</span><span>${plain2(billed)}</span></div>` : ""}
+      ${Math.abs(other) >= 0.5 ? `<div class="row"><span>${other > 0 ? "Older balance and adjustments" : "Advance / credit"}</span><span>${plain2(other)}</span></div>` : ""}
+      <div class="row b" style="font-size:18px;border-top:2px solid #000;padding-top:6px;margin-top:4px"><span>TOTAL TO PAY</span><span>Rs ${plain2(Math.max(d.balance, 0))}</span></div></div>
+      <div class="c" style="margin-top:40px;border-top:1px solid #ccc;padding-top:10px">Kindly arrange the payment at the earliest. Thank you.</div></div>`;
+  } else {
+    const row = (a: string, b: string, bold = false) => `<div class="row${bold ? " b" : ""}"><span>${a}</span><span>${b}</span></div>`;
+    const lines = d.bills.map((b) => `<div style="margin-top:4px">${row(`Est ${esc(b.number ?? "")} · ${dmy(b.txn_date)}`, plain2(b.due), true)}${b.due < b.total - 0.5 ? `<div class="sm">of ${plain2(b.total)}, part paid</div>` : ""}</div>`).join("");
+    body = `<div class="t" style="width:72mm">
+      <div class="c big b">${esc(d.shop.name.toUpperCase())}</div>${d.shop.phone ? `<div class="c">Ph: ${esc(d.shop.phone)}</div>` : ""}
+      <div class="hr"></div><div class="c b">STATEMENT OF DUES</div><div class="c">${dmy(d.date)}</div>
+      <div>Party: ${esc(d.party)}</div><div class="hr"></div>
+      ${lines || "<div>No unpaid bills.</div>"}
+      ${Math.abs(other) >= 0.5 ? `<div class="hr"></div>${row(other > 0 ? "Older balance" : "Advance", plain2(other))}` : ""}
+      <div class="hr"></div><div class="row b" style="font-size:16px"><span>TOTAL TO PAY</span><span>${plain2(Math.max(d.balance, 0))}</span></div>
+      <div class="hr"></div><div class="c">Kindly arrange the payment. Thank you.</div></div>`;
+  }
+  return `<!doctype html><html><head><meta charset="utf-8"><title>Dues ${esc(d.party)}</title><style>${page}${CSS}</style></head><body>${body}</body></html>`;
+}
+
+/** WhatsApp text: every unpaid bill and the total. */
+export function duesText(d: DuesData): string {
+  const lines = d.bills.slice(0, 15).map((b) => `• Estimate ${b.number ?? ""} (${dmy(b.txn_date)}): ₹${plain2(b.due)}`);
+  return [`Namaste ${d.party},`, `Your pending bills with ${d.shop.name} as on ${dmy(d.date)}:`, "", ...lines, d.bills.length > 15 ? `…and ${d.bills.length - 15} more` : "", "",
+    `*Total to pay: ₹${plain2(Math.max(d.balance, 0))}*`, "", "Kindly arrange the payment at the earliest. Thank you."].filter((l, i, a) => !(l === "" && a[i - 1] === "")).join("\n");
+}
+
+export function printHtml(html: string) {
+  const f = document.createElement("iframe");
+  f.setAttribute("aria-hidden", "true");
+  f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
+  f.srcdoc = html;
+  f.onload = () => { const w = f.contentWindow; if (!w) return; w.focus(); w.print(); window.focus(); };
   document.body.appendChild(f);
   setTimeout(() => f.remove(), 180000);
 }
