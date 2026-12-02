@@ -105,3 +105,56 @@ export async function setItemPrices(input: { itemId: number; sale?: string | num
   revalidatePath("/", "layout");
   return { ok: true, changed };
 }
+
+/**
+ * Delete items. An item never used on any bill or stock entry is erased for good. One that appears on old bills cannot be
+ * erased without changing those bills, so it is removed from every list and from billing instead (old bills keep showing it).
+ */
+async function deleteIds(tx: Tx, ids: number[]): Promise<{ deleted: number; removed: number }> {
+  let deleted = 0, removed = 0;
+  for (const id of ids) {
+    const [{ used }] = await tx<{ used: boolean }[]>`
+      select exists (select 1 from txn_lines where item_id=${id}) or exists (select 1 from stock_adjustments where item_id=${id}) used`;
+    if (used) {
+      const [r] = await tx<{ id: number }[]>`update items set active=false where id=${id} and active returning id`;
+      if (r) removed++;
+    } else {
+      await tx`delete from party_item_rates where item_id=${id}`;
+      await tx`delete from item_price_history where item_id=${id}`;
+      const [r] = await tx<{ id: number }[]>`delete from items where id=${id} returning id`;
+      if (r) deleted++;
+    }
+  }
+  return { deleted, removed };
+}
+
+export async function deleteItems(ids: number[]): Promise<{ ok: true; deleted: number; removed: number } | { ok: false; error: string }> {
+  const s = await requireOwner();
+  const clean = [...new Set(ids.map(Number).filter((n) => Number.isInteger(n) && n > 0))];
+  if (!clean.length) return { ok: false, error: "Nothing chosen." };
+  const res = await sql.begin((tx) => deleteIds(tx, clean));
+  await audit(s.name, "delete_items", "item", clean.join(","), res);
+  revalidatePath("/", "layout");
+  return { ok: true, ...res };
+}
+
+/** Items with no stock and no sale, purchase or stock entry in the last `days` days, for the "Delete unused" preview. */
+export async function unusedItems(days = 90): Promise<{ id: number; name: string; used: boolean }[]> {
+  await requireOwner();
+  return sql<{ id: number; name: string; used: boolean }[]>`
+    select i.id, i.name, exists (select 1 from txn_lines where item_id=i.id) or exists (select 1 from stock_adjustments where item_id=i.id) used
+    from items i
+    where i.active and not exists (select 1 from v_item_stock st where st.item_id=i.id and abs(st.stock) > 0.0005)
+      and not exists (select 1 from txn_lines l join transactions t on t.id=l.txn_id where l.item_id=i.id and t.status<>'cancelled' and t.txn_date >= current_date - ${days}::int)
+      and not exists (select 1 from stock_adjustments a where a.item_id=i.id and a.adj_date >= current_date - ${days}::int)
+    order by i.name`;
+}
+
+/** Bring removed items back into lists and billing. */
+export async function restoreItems(ids: number[]): Promise<R> {
+  const s = await requireOwner();
+  const rows = await sql<{ id: number }[]>`update items set active=true where id in ${sql(ids.map(Number))} and not active returning id`;
+  await audit(s.name, "restore_items", "item", ids.join(","));
+  revalidatePath("/", "layout");
+  return { ok: true, changed: rows.length };
+}

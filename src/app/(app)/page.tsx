@@ -97,11 +97,14 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
             </div>
             <p className="mt-1.5 text-[15px] text-[#DCE8F8]">{isToday ? "Here is how the shop is doing today" : `Showing ${dmy(date)}`}</p>
           </div>
+          <div className="flex flex-wrap items-center gap-2">
+          {owner ? <Link href="/whatsapp" className="glass inline-flex min-h-11 items-center gap-2 rounded-xl px-4 font-semibold text-white no-underline hover:bg-white/20"><Icon name="chat" size={17} />Send day summary</Link> : null}
           <form action="/" className="flex items-center gap-2">
             <label className="sr-only" htmlFor="d">Show another day</label>
             <input id="d" name="date" type="date" defaultValue={date} max={today} className="glass h-11 rounded-xl px-3 text-white [color-scheme:dark]" />
             <button className="glass min-h-11 cursor-pointer rounded-xl px-4 font-semibold text-white">Go</button>
           </form>
+          </div>
         </div>
         <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
           {hero.map((h) => (

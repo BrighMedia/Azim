@@ -15,7 +15,7 @@ export function menuFor(owner: boolean): NavItem[] {
       { href: "/reminders", label: "Reminders", icon: "bell", group: "Office" },
       { href: "/day-close", label: "Day close", icon: "lock", group: "Office" },
       { href: "/reports", label: "Reports", icon: "chart", group: "Office" },
-      { href: "/whatsapp", label: "WhatsApp report", icon: "chat", group: "Office" },
+      { href: "/whatsapp", label: "Day summary", icon: "chat", group: "Office" },
     ] : [{ href: "/reminders", label: "Reminders", icon: "bell", group: "Office" }]),
     { href: "/settings/printers", label: "Printers", icon: "printer", group: "Setup" },
     ...(owner ? [{ href: "/settings", label: "Settings", icon: "gear", group: "Setup" }] : []),

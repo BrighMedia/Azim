@@ -11,7 +11,7 @@ import { dmy, inr, inr2, KIND_LABEL, num } from "@/lib/format";
 import { remindText, waLink } from "@/lib/whatsapp";
 import { cancelTxn } from "@/app/actions/billing";
 import { quickAdjust, recordPayment, setStock, updatePartyQuick } from "@/app/actions/quick";
-import { setItemPrices } from "@/app/actions/stock";
+import { deleteItems, setItemPrices } from "@/app/actions/stock";
 
 // Every estimate, party and item opens in a side panel (full screen on a phone). What the list already knows shows at once;
 // the rest arrives a moment later and is remembered for a minute, so the second tap is instant. Payments, stock changes and
@@ -446,7 +446,15 @@ function ItemPanel({ target, onClose, closeRef }: PanelProps) {
             <div key={i} className="flex min-h-12 items-center justify-between border-b border-[#F1F4F9]"><span className="font-medium">{r.name}</span><span className="tnum font-bold">{inr(r.sale_rate)}</span></div>
           ))}
         </div>
-        <div className="flex flex-wrap gap-2.5"><LinkBtn href={`${target.href}/edit`} variant="ghost">Edit name and unit</LinkBtn><LinkBtn href="/items/count" variant="ghost">Count all stock</LinkBtn></div>
+        <div className="flex flex-wrap gap-2.5">
+          <LinkBtn href={`${target.href}/edit`} variant="ghost">Edit name and units</LinkBtn>
+          <LinkBtn href="/items/count" variant="ghost">Count all stock</LinkBtn>
+          {d.owner ? <button type="button" onClick={async () => {
+            if (!confirm(`Delete ${d.name}? If it was never used on a bill it is erased; otherwise it is removed from every list (old bills still show it).`)) return;
+            const r = await deleteItems([d.id]);
+            if (r.ok) { after(); onClose(); } else alert(r.error);
+          }} className="inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-[#FECACA] bg-white px-4 text-[14px] font-semibold text-danger">Delete item</button> : null}
+        </div>
       </div>
     </>
   );

@@ -4,13 +4,13 @@ import { useRouter } from "next/navigation";
 import { QuickLink } from "./QuickView";
 import { Btn, Chip, Icon } from "./ui";
 import { dmy, inr, num } from "@/lib/format";
-import { hideUnused, saveStockEdits } from "@/app/actions/stock";
+import { deleteItems, restoreItems, saveStockEdits, unusedItems } from "@/app/actions/stock";
 
 export type StockRow = {
   id: number; name: string; unit: string; alt_unit: string | null; alt_factor: number | null; sale_price: number; purchase_price: number;
   min_stock: number; stock: number; item_type: string; hidden: boolean; last_sold: string | null;
 };
-type Draft = { sale?: string; cost?: string; stock?: string; hidden?: boolean };
+type Draft = { sale?: string; cost?: string; stock?: string; del?: boolean };
 type Filter = "all" | "instock" | "below" | "noprice" | "hidden";
 
 /** The Stock list. Search filters as you type. "Edit list" turns every row into boxes: prices, stock on the shelf, hide. */
@@ -22,6 +22,8 @@ export default function StockTable({ rows, owner, startEditing }: { rows: StockR
   const [draft, setDraft] = useState<Record<number, Draft>>({});
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [unused, setUnused] = useState<{ id: number; name: string; used: boolean }[] | null>(null);
+  const [pick, setPick] = useState<Set<number>>(new Set());
 
   const list = useMemo(() => {
     const t = q.trim().toLowerCase();
@@ -47,26 +49,41 @@ export default function StockTable({ rows, owner, startEditing }: { rows: StockR
   const dirty = Object.keys(draft).length;
 
   async function saveAll() {
+    const entries = Object.entries(draft).map(([id, d]) => ({ id: Number(id), ...d }));
+    const dels = entries.filter((e) => e.del).map((e) => e.id);
+    if (dels.length && !confirm(`Delete ${dels.length} item${dels.length === 1 ? "" : "s"}? Items never used on a bill are erased; items on old bills are removed from every list (old bills still show them).`)) return;
     setBusy(true); setMsg(null);
-    const payload = Object.entries(draft).map(([id, d]) => ({ id: Number(id), ...d }));
-    const r = await saveStockEdits(payload);
+    const edits = entries.filter((e) => !e.del && (e.sale !== undefined || e.cost !== undefined || e.stock !== undefined)).map(({ del: _d, ...e }) => e);
+    const r = edits.length ? await saveStockEdits(edits) : { ok: true as const, changed: 0 };
+    const d = dels.length ? await deleteItems(dels) : { ok: true as const, deleted: 0, removed: 0 };
     setBusy(false);
     if (!r.ok) { setMsg({ ok: false, text: r.error }); return; }
-    setMsg({ ok: true, text: r.changed ? `Saved ${r.changed} change${r.changed === 1 ? "" : "s"}. New bills use the new prices from now on.` : "Nothing had changed." });
+    if (!d.ok) { setMsg({ ok: false, text: d.error }); return; }
+    const parts = [r.changed ? `${r.changed} change${r.changed === 1 ? "" : "s"} saved` : "", d.deleted ? `${d.deleted} deleted` : "", d.removed ? `${d.removed} removed from lists (on old bills)` : ""].filter(Boolean);
+    setMsg({ ok: true, text: parts.length ? `${parts.join(", ")}.` : "Nothing had changed." });
     setDraft({}); setEditing(false); router.refresh();
   }
-  async function doHideUnused() {
-    if (!confirm("Hide every item with no stock and no sale or purchase in the last 90 days? Their history stays, and you can show them again from the Hidden tab.")) return;
+  async function openUnused() {
     setBusy(true);
-    const r = await hideUnused(90);
+    const list = await unusedItems(90);
     setBusy(false);
-    setMsg(r.ok ? { ok: true, text: `Hid ${r.changed} unused items. They are under the Hidden tab.` } : { ok: false, text: r.error });
+    setUnused(list); setPick(new Set(list.map((i) => i.id)));
+  }
+  async function deleteUnused() {
+    setBusy(true);
+    const d = await deleteItems([...pick]);
+    setBusy(false); setUnused(null);
+    setMsg(d.ok ? { ok: true, text: `${d.deleted} items deleted${d.removed ? `, ${d.removed} removed from lists (they appear on old bills)` : ""}. See the Removed tab to bring any back.` } : { ok: false, text: d.error });
+    router.refresh();
+  }
+  async function restore(id: number) {
+    await restoreItems([id]);
     router.refresh();
   }
 
   const tabs: { id: Filter; label: string }[] = [
     { id: "all", label: `All ${counts.all}` }, { id: "instock", label: `In stock ${counts.instock}` }, { id: "below", label: `Below zero ${counts.below}` },
-    { id: "noprice", label: `Price missing ${counts.noprice}` }, ...(owner ? [{ id: "hidden" as Filter, label: `Hidden ${counts.hidden}` }] : []),
+    { id: "noprice", label: `Price missing ${counts.noprice}` }, ...(owner ? [{ id: "hidden" as Filter, label: `Removed ${counts.hidden}` }] : []),
   ];
   const cell = "h-11 w-full rounded-[10px] border px-2.5 text-right text-[14px] text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/20";
 
@@ -86,7 +103,7 @@ export default function StockTable({ rows, owner, startEditing }: { rows: StockR
           ) : (
             <>
               <Btn type="button" variant="outline" onClick={() => setEditing(true)} className="min-h-12"><Icon name="edit" size={16} />Edit list</Btn>
-              {owner ? <Btn type="button" variant="ghost" disabled={busy} onClick={doHideUnused} className="min-h-12">Hide unused items</Btn> : null}
+              {owner ? <Btn type="button" variant="danger" disabled={busy} onClick={openUnused} className="min-h-12"><Icon name="x" size={16} />Delete unused items</Btn> : null}
             </>
           )}
         </div>
@@ -96,33 +113,38 @@ export default function StockTable({ rows, owner, startEditing }: { rows: StockR
               className={`min-h-10 cursor-pointer rounded-[9px] border-0 px-3.5 text-[14px] ${filter === t.id ? "bg-white font-semibold text-ink" : "bg-transparent font-medium text-[#475569]"}`}>{t.label}</button>
           ))}
         </div>
-        {editing ? <p className="text-[13px] text-muted">Type new prices or the stock on the shelf in any row, tick Hide for items you no longer sell, then press <b>Save all changes</b>. Bills already made never change.</p> : null}
+        {editing ? <p className="text-[13px] text-muted">Type new prices or the stock on the shelf in any row, tick Delete for items you no longer sell, then press <b>Save all changes</b>. Bills already made never change.</p> : null}
         {msg ? <div role="status" className={`rounded-xl px-3 py-2 text-[13px] font-medium ${msg.ok ? "bg-ok-soft text-ok" : "bg-danger-soft text-danger"}`}>{msg.text}</div> : null}
       </div>
 
       <div className="card-shadow overflow-x-auto rounded-[18px] border border-line bg-white">
         <div className={editing ? "min-w-[760px]" : "min-w-[600px]"}>
           <div className={`grid gap-3 border-b border-line px-4 py-3 text-[12px] font-semibold text-muted ${editing ? (owner ? "grid-cols-[minmax(0,1fr)_120px_110px_110px_70px]" : "grid-cols-[minmax(0,1fr)_120px_110px]") : (owner ? "grid-cols-[minmax(0,1fr)_140px_110px_110px]" : "grid-cols-[minmax(0,1fr)_140px_110px]")}`}>
-            <span>Item</span><span className="text-right">{editing ? "Stock on shelf" : "In stock"}</span><span className="text-right">Sale rate</span>{owner ? <span className="text-right">Cost price</span> : null}{editing && owner ? <span className="text-center">Hide</span> : null}
+            <span>Item</span><span className="text-right">{editing ? "Stock on shelf" : "In stock"}</span><span className="text-right">Sale rate</span>{owner ? <span className="text-right">Cost price</span> : null}{editing && owner ? <span className="text-center">Delete</span> : null}
           </div>
           {list.map((r) => {
             const d = draft[r.id] ?? {};
             const changed = (k: keyof Draft) => d[k] !== undefined;
             const svc = r.item_type === "service";
             return editing ? (
-              <div key={r.id} className={`grid items-center gap-3 border-b border-[#F1F4F9] px-4 py-2 ${owner ? "grid-cols-[minmax(0,1fr)_120px_110px_110px_70px]" : "grid-cols-[minmax(0,1fr)_120px_110px]"} ${d.hidden ? "opacity-50" : ""}`}>
+              <div key={r.id} className={`grid items-center gap-3 border-b border-[#F1F4F9] px-4 py-2 ${owner ? "grid-cols-[minmax(0,1fr)_120px_110px_110px_70px]" : "grid-cols-[minmax(0,1fr)_120px_110px]"} ${d.del ? "bg-danger-soft opacity-60 line-through" : ""}`}>
                 <span className="flex min-w-0 flex-col"><span className="truncate text-[15px] font-semibold">{r.name}</span><span className="text-[12px] text-muted">{svc ? "Service" : `${num(r.stock)} ${r.unit} now`}{r.last_sold ? ` · sold ${dmy(r.last_sold)}` : ""}</span></span>
                 {svc ? <span /> : <input inputMode="decimal" aria-label={`Stock of ${r.name}`} placeholder={num(r.stock)} value={d.stock ?? ""} onChange={(e) => set(r.id, { stock: e.target.value })} className={`${cell} ${changed("stock") ? "border-brand bg-brand-soft" : "border-[#D8DEE8]"}`} />}
                 <input inputMode="decimal" aria-label={`Sale rate of ${r.name}`} value={d.sale ?? (r.sale_price ? String(r.sale_price) : "")} placeholder="Add" onChange={(e) => set(r.id, { sale: e.target.value })}
                   className={`${cell} ${changed("sale") ? "border-brand bg-brand-soft" : r.sale_price ? "border-[#D8DEE8]" : "border-[#FDBA74] bg-warn-bg"}`} />
                 {owner ? <input inputMode="decimal" aria-label={`Cost price of ${r.name}`} value={d.cost ?? (r.purchase_price ? String(r.purchase_price) : "")} placeholder="Add" onChange={(e) => set(r.id, { cost: e.target.value })}
                   className={`${cell} ${changed("cost") ? "border-brand bg-brand-soft" : r.purchase_price ? "border-[#D8DEE8]" : "border-[#FDBA74] bg-warn-bg"}`} /> : null}
-                {owner ? <label className="flex justify-center"><input type="checkbox" aria-label={`Hide ${r.name}`} checked={d.hidden ?? r.hidden} onChange={(e) => set(r.id, { hidden: e.target.checked })} className="size-5 accent-[#1D5FB0]" /></label> : null}
+                {owner ? <label className="flex justify-center"><input type="checkbox" aria-label={`Delete ${r.name}`} checked={!!d.del} onChange={(e) => set(r.id, { del: e.target.checked })} className="size-5 accent-[#B91C1C]" /></label> : null}
+              </div>
+            ) : r.hidden ? (
+              <div key={r.id} className="flex min-h-14 items-center justify-between gap-3 border-b border-[#F1F4F9] px-4 py-2">
+                <span className="flex min-w-0 flex-col"><span className="truncate text-[15px] font-semibold">{r.name}</span><span className="text-[12px] text-muted">Removed from lists{r.last_sold ? ` · last sold ${dmy(r.last_sold)}` : ""}</span></span>
+                <Btn type="button" variant="outline" onClick={() => restore(r.id)}>Bring back</Btn>
               </div>
             ) : (
               <QuickLink key={r.id} kind="item" id={r.id} href={`/items/${r.id}`} summary={{ title: r.name, sub: `Sale ${inr(r.sale_price)} per ${r.unit}`, amount: svc ? "" : `${num(r.stock)} ${r.unit}`, amountTone: r.stock < 0 ? "due" : "" }}
                 className={`grid items-center gap-3 border-b border-[#F1F4F9] px-4 py-3 text-ink no-underline hover:bg-[#F8FAFC] ${owner ? "grid-cols-[minmax(0,1fr)_140px_110px_110px]" : "grid-cols-[minmax(0,1fr)_140px_110px]"}`}>
-                <span className="flex min-w-0 items-center gap-2"><span className="truncate text-[15px] font-semibold">{r.name}</span>{svc ? <Chip>Service</Chip> : null}{r.hidden ? <Chip tone="warn">Hidden</Chip> : null}</span>
+                <span className="flex min-w-0 items-center gap-2"><span className="truncate text-[15px] font-semibold">{r.name}</span>{svc ? <Chip>Service</Chip> : null}{r.hidden ? <Chip tone="warn">Removed</Chip> : null}</span>
                 <span className={`tnum text-right text-[15px] font-bold ${r.stock < -0.0005 ? "text-danger" : r.stock > 0.0005 ? "text-ink" : "text-muted"}`}>
                   {svc ? "" : `${num(r.stock)} ${r.unit}`}
                   {!svc && r.alt_unit && r.alt_factor ? <span className="block text-[11px] font-medium text-muted">{num(Math.round((r.stock / Number(r.alt_factor)) * 100) / 100)} {r.alt_unit}</span> : null}
@@ -135,6 +157,30 @@ export default function StockTable({ rows, owner, startEditing }: { rows: StockR
           {list.length === 0 ? <div className="px-4 py-10 text-center text-muted">No items match.</div> : null}
         </div>
       </div>
+
+      {unused ? (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-[rgba(15,23,42,0.45)] md:items-center md:p-6" onMouseDown={(e) => e.target === e.currentTarget && setUnused(null)}>
+          <div role="dialog" aria-modal="true" aria-label="Delete unused items" className="flex max-h-[88vh] w-full max-w-[560px] flex-col overflow-hidden rounded-t-[20px] bg-white md:rounded-[20px]">
+            <div className="border-b border-line px-5 py-4">
+              <h2 className="text-[19px] font-extrabold">Delete unused items</h2>
+              <p className="mt-1 text-[13px] text-muted">No stock and nothing sold, bought or counted in the last 90 days. Untick anything you still sell. Items never used are erased; items on old bills are removed from every list (old bills still show them, and you can bring them back).</p>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto px-5">
+              {unused.length === 0 ? <div className="py-10 text-center text-muted">No unused items. The list is already clean.</div> : unused.map((u) => (
+                <label key={u.id} className="flex min-h-12 cursor-pointer items-center gap-3 border-b border-[#F1F4F9]">
+                  <input type="checkbox" checked={pick.has(u.id)} onChange={() => setPick((p) => { const n = new Set(p); if (n.has(u.id)) n.delete(u.id); else n.add(u.id); return n; })} className="size-5 accent-[#B91C1C]" />
+                  <span className="flex-1 font-medium">{u.name}</span>
+                  <span className="text-[12px] text-muted">{u.used ? "on old bills: remove" : "never used: erase"}</span>
+                </label>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-2.5 border-t border-line px-5 py-4">
+              <Btn type="button" variant="danger" disabled={busy || !pick.size} onClick={deleteUnused} className="min-h-12 flex-1">{busy ? "Deleting…" : `Delete ${pick.size} item${pick.size === 1 ? "" : "s"}`}</Btn>
+              <Btn type="button" variant="ghost" onClick={() => setUnused(null)} className="min-h-12">Cancel</Btn>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
