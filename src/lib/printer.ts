@@ -1,6 +1,6 @@
 // Browser-side printer access. WebUSB / Web Bluetooth only exist in Chrome and Edge,
 // so everything here is feature-checked and the app falls back to the print dialog.
-export type PrinterSettings = { method: "browser" | "usb" | "bluetooth"; paper: "58" | "80" | "a4"; usb?: { vendorId: number; productId: number; name: string }; bt?: { name: string } };
+export type PrinterSettings = { method: "browser" | "usb" | "bluetooth" | "rawbt"; paper: "58" | "80" | "a4"; usb?: { vendorId: number; productId: number; name: string }; bt?: { name: string } };
 const KEY = "ss.printer";
 
 export const defaultPrinter: PrinterSettings = { method: "browser", paper: "80" };
@@ -43,28 +43,60 @@ export async function usbSend(bytes: Uint8Array) {
   if (!p.usb) throw new Error("No USB printer paired yet.");
   const devs: Any[] = await (navigator as Any).usb.getDevices();
   const dev = devs.find((d) => d.vendorId === p.usb!.vendorId && d.productId === p.usb!.productId);
-  if (!dev) throw new Error("The paired printer is not connected. Plug it in or pair again.");
+  if (!dev) throw new Error("The USB printer is not connected. Check the cable or pair it again in Settings > Printers.");
+  if (dev.opened) { try { await dev.close(); } catch { /* ignore */ } }
   const { ep } = await openUsb(dev);
   for (let i = 0; i < bytes.length; i += 4096) await dev.transferOut(ep, bytes.slice(i, i + 4096));
   try { await dev.close(); } catch { /* already closed */ }
 }
 
 const BT_SERVICE = "000018f0-0000-1000-8000-00805f9b34fb";
+// The chosen printer is kept for as long as the app stays open, so only the first print asks which printer to use.
+let btDevice: Any = null;
 export async function btPair(): Promise<{ name: string }> {
   const dev = await (navigator as Any).bluetooth.requestDevice({ filters: [{ services: [BT_SERVICE] }] });
+  btDevice = dev;
   const info = { name: dev.name || "Bluetooth printer" };
   savePrinter({ ...loadPrinter(), method: "bluetooth", bt: info });
   return info;
 }
+async function btFind(): Promise<Any> {
+  if (btDevice) return btDevice;
+  const bt = (navigator as Any).bluetooth;
+  if (typeof bt.getDevices === "function") {
+    try {
+      const want = loadPrinter().bt?.name;
+      const known: Any[] = await bt.getDevices();
+      const d = known.find((x) => !want || x.name === want) ?? known[0];
+      if (d) { btDevice = d; return d; }
+    } catch { /* not supported in this browser */ }
+  }
+  btDevice = await bt.requestDevice({ filters: [{ services: [BT_SERVICE] }] });
+  return btDevice;
+}
 export async function btSend(bytes: Uint8Array) {
-  const dev = await (navigator as Any).bluetooth.requestDevice({ filters: [{ services: [BT_SERVICE] }] });
-  const server = await dev.gatt.connect();
+  const dev = await btFind();
+  const server = dev.gatt.connected ? dev.gatt : await dev.gatt.connect();
   const svc = await server.getPrimaryService(BT_SERVICE);
-  const chars = await svc.getCharacteristics();
-  const ch = chars.find((c: Any) => c.properties.write || c.properties.writeWithoutResponse);
+  const chars: Any[] = await svc.getCharacteristics();
+  const ch = chars.find((c) => c.properties.writeWithoutResponse) ?? chars.find((c) => c.properties.write);
   if (!ch) throw new Error("No writable printer channel found.");
-  for (let i = 0; i < bytes.length; i += 100) await ch.writeValueWithoutResponse(bytes.slice(i, i + 100));
-  server.disconnect();
+  const fast = ch.properties.writeWithoutResponse;
+  for (let i = 0; i < bytes.length; i += 100) {
+    const part = bytes.slice(i, i + 100);
+    if (fast) await ch.writeValueWithoutResponse(part); else await ch.writeValue(part);
+  }
+  try { server.disconnect(); } catch { /* ignore */ }
+}
+
+export const isAndroid = () => typeof navigator !== "undefined" && /Android/i.test(navigator.userAgent);
+
+/** Hands the receipt to the free RawBT app on Android, which prints it on the paired printer without any dialog. */
+export function rawbtSend(bytes: Uint8Array) {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  const b64 = btoa(bin);
+  window.location.href = `intent:base64,${b64}#Intent;scheme=rawbt;package=ru.a402d.rawbtprinter;end;`;
 }
 
 /** Print through a hidden frame so the normal print dialog opens without leaving the page. */

@@ -5,7 +5,7 @@ import { Icon } from "./ui";
 import { useQuickView } from "./QuickView";
 import type { ShopInfo, ReceiptData } from "@/lib/billing";
 import { dmy, inr, inr2 } from "@/lib/format";
-import { paymentHtml, printHtml, printNow } from "@/lib/printdoc";
+import { printDoc } from "@/lib/directPrint";
 
 type T = {
   id: number; kind: string; number: string | null; txn_date: string; time: string | null; amount: number; paid: number; balance: number;
@@ -58,10 +58,10 @@ export default function PartyTxns({ partyId, party, phone, shop, owner }: { part
     setBusy(t.id);
     try {
       if (t.kind === "payment_in" || t.kind === "payment_out") {
-        printHtml(paymentHtml({ shop, party, kind: t.kind, number: t.number, date: t.txn_date, amount: t.amount, mode: t.mode, note: t.note, balanceAfter: t.run }, fmt));
+        await printDoc({ kind: "payment", p: { shop, party, kind: t.kind, number: t.number, date: t.txn_date, amount: t.amount, mode: t.mode, note: t.note, balanceAfter: t.run } }, fmt === "a4" ? "a4" : undefined);
       } else if (BASE[t.kind]) {
         const r = await receipt(t);
-        if (r) printNow(r, fmt);
+        if (r) await printDoc({ kind: "receipt", r }, fmt === "a4" ? "a4" : undefined);
       }
     } finally { setBusy(null); }
   }

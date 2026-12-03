@@ -2,7 +2,8 @@
 import { useState } from "react";
 import { Icon } from "./ui";
 import type { ShopInfo } from "@/lib/billing";
-import { duesHtml, duesText, printHtml, type DuesData } from "@/lib/printdoc";
+import { duesText, type DuesData } from "@/lib/printdoc";
+import { printDoc } from "@/lib/directPrint";
 import { todayIST } from "@/lib/format";
 
 type PartyApi = { name: string; phone: string | null; balance: number; bills: DuesData["bills"]; shopInfo: ShopInfo };
@@ -22,7 +23,7 @@ export default function DuesActions({ partyId, data, compact = false }: { partyI
     }
     return { shop: p.shopInfo, party: p.name, phone: p.phone, date: todayIST(), balance: p.balance, bills: [...p.bills].sort((a, b) => a.txn_date.localeCompare(b.txn_date)) };
   }
-  const print = async (fmt: "80" | "a4") => { const d = await get(); if (d) printHtml(duesHtml(d, fmt)); };
+  const print = async (fmt: "80" | "a4") => { const d = await get(); if (d) await printDoc({ kind: "dues", d }, fmt === "a4" ? "a4" : undefined); };
   const wa = async () => {
     const d = await get();
     if (!d) return;
