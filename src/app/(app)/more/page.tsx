@@ -3,6 +3,7 @@ import { requireSession } from "@/lib/auth";
 import { menuFor } from "@/lib/menu";
 import { signOut } from "@/app/actions/auth";
 import { Icon, PageHeader } from "@/components/ui";
+import InstallApp from "@/components/InstallApp";
 
 export default async function More() {
   const s = await requireSession();
@@ -12,6 +13,7 @@ export default async function More() {
     <div>
       <PageHeader title="Menu" sub={`${s.name}, ${s.role === "owner" ? "owner" : "billing"}`} />
       <div className="flex flex-col gap-5">
+        <InstallApp variant="card" />
         {groups.map((g) => (
           <section key={g}>
             <h2 className="mb-2 text-[12px] font-semibold uppercase tracking-wider text-muted">{g}</h2>

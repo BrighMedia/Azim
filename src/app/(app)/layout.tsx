@@ -10,6 +10,7 @@ import GlobalSearch from "@/components/GlobalSearch";
 import { QuickViewProvider } from "@/components/QuickView";
 import { Icon } from "@/components/ui";
 import { signOut } from "@/app/actions/auth";
+import InstallApp from "@/components/InstallApp";
 
 export const dynamic = "force-dynamic";
 
@@ -34,6 +35,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </span>
           </Link>
           <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4"><Nav items={items} /></div>
+          <InstallApp />
           <div className="flex items-center gap-3 border-t border-white/15 px-4 py-4 max-lg:justify-center lg:px-5">
             <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/20 text-[13px] font-bold">{initials(s.name)}</span>
             <span className="flex min-w-0 flex-1 flex-col max-lg:hidden">
