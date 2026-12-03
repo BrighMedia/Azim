@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import PrintActions from "./PrintActions";
 import DuesActions from "./DuesActions";
+import PartyTxns from "./PartyTxns";
 import { Chip, Icon, LinkBtn } from "./ui";
 import type { ReceiptData } from "@/lib/billing";
 import { saleStatus } from "@/lib/billing";
@@ -291,7 +292,7 @@ function PartyPanel({ target, onClose, closeRef }: PanelProps) {
   const { data: d, error, reload } = useData<PartyData>("party", target.id);
   const after = useAfterSave(reload);
   const qv = useQuickView();
-  const [tab, setTab] = useState<"bills" | "payments" | "statement" | "details">("bills");
+  const [tab, setTab] = useState<"txns" | "bills" | "details">("txns");
   const [payOpen, setPayOpen] = useState(false);
   const s = target.summary;
   const bal = d?.balance ?? 0;
@@ -327,9 +328,9 @@ function PartyPanel({ target, onClose, closeRef }: PanelProps) {
         <div className="grid grid-cols-2 gap-2.5 px-5 pt-4">
           <button type="button" onClick={() => setPayOpen((v) => !v)} className={`inline-flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-xl border-0 text-[15px] font-bold text-white ${supplier ? "bg-buy" : "bg-money"}`}><Icon name="cash" size={18} />{supplier ? "Pay supplier" : "Receive payment"}</button>
           <LinkBtn href={`/sales/new?party=${d.id}`} className="min-h-12"><Icon name="plus" size={17} />New sale</LinkBtn>
-          {wa ? <a href={wa} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-xl border border-money text-[14px] font-semibold text-ok no-underline">WhatsApp reminder</a>
+          {wa ? <a href={wa} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-money text-[14px] font-semibold text-ok no-underline"><Icon name="bell" size={16} />Send reminder</a>
             : <button type="button" onClick={() => setTab("details")} className="inline-flex min-h-11 cursor-pointer items-center justify-center rounded-xl border border-line bg-white text-[14px] font-semibold text-[#334155]">{d.phone ? "Nothing to remind" : "Add phone number"}</button>}
-          <LinkBtn href={`/statement/${d.id}`} variant="ghost" target="_blank" className="min-h-11">Statement PDF</LinkBtn>
+          <LinkBtn href={`/statement/${d.id}`} variant="ghost" target="_blank" className="min-h-11"><Icon name="receipt" size={16} />Send statement</LinkBtn>
         </div>
         {bal > 0.5 ? (
           <div className="mx-5 mt-4 rounded-2xl border border-line bg-[#F8FAFC] p-3.5">
@@ -339,7 +340,7 @@ function PartyPanel({ target, onClose, closeRef }: PanelProps) {
         ) : null}
         {payOpen ? <div className="px-5 pt-4"><PaymentForm partyId={d.id} defaultAmount={Math.abs(bal)} dir={supplier ? "out" : "in"} onSaved={after} owner={d.owner} /></div> : null}
         {d.credit_limit && bal > d.credit_limit ? <div className="mx-5 mt-4 rounded-xl border border-danger/30 bg-danger-soft px-4 py-2.5 text-[13px] font-semibold text-danger">Over the credit limit of {inr(d.credit_limit)}</div> : null}
-        <div className="mt-4"><Tabs value={tab} onChange={setTab} tabs={[{ id: "bills", label: `Unpaid bills (${d.bills.length})` }, { id: "payments", label: "Payments" }, { id: "statement", label: "Statement" }, { id: "details", label: "Details" }]} /></div>
+        <div className="mt-4"><Tabs value={tab} onChange={setTab} tabs={[{ id: "txns", label: `Transactions (${d.entries})` }, { id: "bills", label: `Unpaid bills (${d.bills.length})` }, { id: "details", label: "Details" }]} /></div>
         <div className="px-5 pb-8 pt-2">
           {tab === "bills" ? (
             d.bills.length === 0 ? <div className="py-8 text-center text-muted">No unpaid bills.</div> : d.bills.map((b) => (
@@ -349,23 +350,8 @@ function PartyPanel({ target, onClose, closeRef }: PanelProps) {
                 <span className="flex flex-col items-end gap-1"><span className="tnum font-bold">{inr(b.total)}</span>{b.due < b.total - 0.5 ? <Chip tone="warn">{inr(b.due)} unpaid</Chip> : <Chip tone="due">Unpaid</Chip>}</span>
               </button>
             ))
-          ) : tab === "payments" ? (
-            d.payments.length === 0 ? <div className="py-8 text-center text-muted">No payments recorded.</div> : d.payments.map((p) => (
-              <div key={p.id} className="flex min-h-14 items-center justify-between gap-3 border-b border-[#F1F4F9]">
-                <span className="flex min-w-0 flex-col"><span className="font-semibold">{p.kind === "payment_in" ? "Received" : "Paid out"} {p.mode ? `· ${p.mode.toUpperCase()}` : ""}</span><span className="truncate text-[12px] text-muted">{dmy(p.txn_date)}{p.note ? ` · ${p.note}` : ""}</span></span>
-                <span className={`tnum shrink-0 font-bold ${p.kind === "payment_in" ? "text-ok" : "text-buy"}`}>{inr(p.amount)}</span>
-              </div>
-            ))
-          ) : tab === "statement" ? (
-            <>
-              {d.ledger.map((l) => (
-                <div key={l.txn_id} className="flex min-h-14 items-center justify-between gap-3 border-b border-[#F1F4F9]">
-                  <span className="flex min-w-0 flex-col"><span className="font-medium">{l.note?.startsWith("Balance set from owner sheet") ? "Balance correction" : `${KIND_LABEL[l.kind] ?? l.kind} ${l.number ?? ""}`}</span><span className="text-[12px] text-muted">{dmy(l.txn_date)}</span></span>
-                  <span className="flex flex-col items-end"><span className={`tnum font-semibold ${l.effect > 0 ? "text-danger" : "text-ok"}`}>{l.effect > 0 ? "+" : "−"}{inr(Math.abs(l.effect))}</span><span className="tnum text-[12px] text-muted">bal {inr(l.run)}</span></span>
-                </div>
-              ))}
-              <Link href={target.href} className="mt-3 inline-block text-[14px] font-semibold">{d.entries > d.ledger.length ? `See all ${d.entries} entries` : "Open full statement"}</Link>
-            </>
+          ) : tab === "txns" ? (
+            <div className="pt-3"><PartyTxns partyId={d.id} party={d.name} phone={d.phone} shop={d.shopInfo} owner={d.owner} /></div>
           ) : (
             <PartyDetails d={d} onSaved={after} />
           )}

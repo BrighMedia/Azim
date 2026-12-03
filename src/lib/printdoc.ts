@@ -132,3 +132,24 @@ export function printHtml(html: string) {
   document.body.appendChild(f);
   setTimeout(() => f.remove(), 180000);
 }
+
+/* ───────────── Payment receipt (money received or paid) ───────────── */
+
+export type PaymentPrint = { shop: ShopInfo; party: string; kind: "payment_in" | "payment_out"; number: string | null; date: string; amount: number; mode: string | null; note: string | null; balanceAfter: number };
+
+export function paymentHtml(p: PaymentPrint, fmt: "80" | "a4"): string {
+  const title = p.kind === "payment_in" ? "PAYMENT RECEIPT" : "PAYMENT VOUCHER";
+  const row = (a: string, b: string, bold = false) => `<div class="row${bold ? " b" : ""}"><span>${a}</span><span>${b}</span></div>`;
+  const bal = p.balanceAfter > 0.5 ? row("Balance still due", plain2(p.balanceAfter), true) : p.balanceAfter < -0.5 ? row("Advance with us", plain2(-p.balanceAfter)) : row("Balance", "0.00");
+  const inner = `
+    <div class="c big b">${esc(p.shop.name.toUpperCase())}</div>${p.shop.tagline ? `<div class="c">${esc(p.shop.tagline)}</div>` : ""}${p.shop.phone ? `<div class="c">Ph: ${esc(p.shop.phone)}</div>` : ""}
+    <div class="hr"></div><div class="c b" style="font-size:${fmt === "a4" ? 26 : 18}px;letter-spacing:2px">${title}</div>
+    <div class="c">No. ${esc(p.number ?? "")} · ${dmy(p.date)}</div>
+    <div class="hr"></div><div class="c b" style="font-size:${fmt === "a4" ? 20 : 16}px">${esc(p.party)}</div><div class="hr"></div>
+    <div class="row b" style="font-size:${fmt === "a4" ? 20 : 16}px"><span>${p.kind === "payment_in" ? "Received" : "Paid"}</span><span>${plain2(p.amount)}</span></div>
+    ${p.mode ? row("Mode", esc(p.mode.toUpperCase())) : ""}${p.note ? `<div class="sm" style="margin-top:4px">${esc(p.note)}</div>` : ""}
+    <div class="hr"></div>${bal}<div class="hr"></div><div class="c">Thank you.</div>`;
+  const page = fmt === "a4" ? "@page{size:A4;margin:14mm}" : "@page{size:80mm auto;margin:0}";
+  const body = fmt === "a4" ? `<div class="a" style="max-width:520px;margin:0 auto">${inner}</div>` : `<div class="t" style="width:72mm">${inner}</div>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><title>${title} ${esc(p.number ?? "")}</title><style>${page}${CSS}</style></head><body>${body}</body></html>`;
+}

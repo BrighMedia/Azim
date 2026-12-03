@@ -7,6 +7,7 @@ import { remindText, waLink } from "@/lib/whatsapp";
 import { getShop } from "@/lib/shop";
 import ReminderLink from "@/components/ReminderLink";
 import DuesActions from "@/components/DuesActions";
+import PartyTxns from "@/components/PartyTxns";
 import { Card, CardTitle, Chip, LinkBtn, Notice, Table, td, th } from "@/components/ui";
 
 type L = { txn_id: number; txn_date: string; kind: string; number: string | null; note: string | null; effect: number };
@@ -61,23 +62,9 @@ export default async function PartyPage({ params, searchParams }: { params: Prom
         </div>
         {balance > 0.5 ? <div className="card-shadow flex min-w-[260px] flex-[2_1_360px] flex-col justify-center gap-3 rounded-[18px] border border-line bg-white p-5"><div className="text-[13px] font-semibold text-muted">What they owe: every unpaid bill and the total</div><DuesActions partyId={pid} />{wa ? <div><ReminderLink href={wa} partyId={pid} amount={balance} /></div> : null}</div> : null}
       </div>
-      <Card pad={false}>
-        <div className="p-5 pb-2"><CardTitle right={<span className="text-[13px] text-muted">{row.n > rows.length ? `Latest ${rows.length} of ${row.n} entries` : `${rows.length} entries`}</span>}>Account statement</CardTitle></div>
-        <Table min={620}>
-          <thead><tr><th className={th}>Date</th><th className={th}>Entry</th><th className={`${th} text-right`}>Owes more</th><th className={`${th} text-right`}>Paid or credited</th><th className={`${th} text-right`}>Balance</th></tr></thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.txn_id}>
-                <td className={`${td} whitespace-nowrap`}>{dmy(r.txn_date)}</td>
-                <td className={td}>{href(r) ? <Link href={href(r)!} className="font-medium no-underline">{KIND_LABEL[r.kind]} {r.number}</Link> : <span className="font-medium">{KIND_LABEL[r.kind]} {r.number}</span>}{r.note ? <div className="text-[13px] text-muted">{r.note}</div> : null}</td>
-                <td className={`${td} tnum text-right`}>{r.effect > 0 ? inr(r.effect) : ""}</td>
-                <td className={`${td} tnum text-right`}>{r.effect < 0 ? inr(-r.effect) : ""}</td>
-                <td className={`${td} tnum text-right font-semibold`}>{inr(r.run)}</td>
-              </tr>
-            ))}
-            {rows.length === 0 ? <tr><td className={`${td} text-muted`} colSpan={5}>No entries yet.</td></tr> : null}
-          </tbody>
-        </Table>
+      <Card>
+        <CardTitle right={<Link href={`/statement/${pid}`} target="_blank" className="text-[13px] font-semibold">Full statement</Link>}>Transactions</CardTitle>
+        <PartyTxns partyId={pid} party={p.name} phone={p.phone} shop={shop} owner={s.role === "owner"} />
       </Card>
     </div>
   );
